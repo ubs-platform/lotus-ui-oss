@@ -1,4 +1,4 @@
-import { Component, effect, model, OnDestroy, OnInit, signal, Signal } from '@angular/core';
+import { Component, computed, effect, model, OnDestroy, OnInit, signal, Signal } from '@angular/core';
 import { FrontGlobalButtonModule } from '@lotus/front-global/button';
 
 import { HeaderAction, HeaderCommunicationService } from '../../services/header-communication.service';
@@ -17,7 +17,12 @@ import { IIcon } from '@lotus/front-global/icon-type';
 export class OnpageHeaderComponent implements OnInit, OnDestroy {
   isDesktop = signal<boolean>(false);
   topMinimal = model<TranslatorText>("");
+  /**
+   * @deprecated Use `title` instead of `content` 
+   * */
   content = model<TranslatorText>("");
+  title = model<TranslatorText>("");
+  computedTitle = computed(() => this.title() || this.content());
   hideOnMobile = model<boolean>(true);
   backAction = model<HeaderAction | null>(null);
 
@@ -30,7 +35,7 @@ export class OnpageHeaderComponent implements OnInit, OnDestroy {
     });
     effect(() => {
       this.headerCommunicationService.setTopMinimalTitle(this.topMinimal());
-      this.headerCommunicationService.setHeaderTitle(this.content());
+      this.headerCommunicationService.setHeaderTitle(this.computedTitle());
       this.headerCommunicationService.setHeaderBackAction(this.backAction());
     });
   }

@@ -3,9 +3,13 @@ import {
   DialogInformation,
   generateMobileOptimizedDialogHideController,
   getCurrentDialogEntry,
+  insertIndexForUrlNavigation,
   releaseOpenDialogs,
 } from '@lotus/front-global/history-back-flag';
 import { DialogAwareLocationStrategy } from './dialog-aware-location-strategy';
+
+/** forward() boşa düşerse 500ms sonra geri dönülür; üstüne pay. */
+const ACCELERATION_SETTLE_MS = 800;
 
 describe('DialogAwareLocationStrategy', () => {
   let strategy: DialogAwareLocationStrategy;
@@ -113,6 +117,71 @@ describe('DialogAwareLocationStrategy', () => {
     expect(window.location.pathname).toBe('/b');
     expect(window.history.length).toBe(length);
     expect(window.history.state.navigationId).toBe(6);
+  });
+
+  describe('stale dialog entry acceleration', () => {
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    /** Uygulamadaki NavigationEnd → insertIndexForUrlNavigation akışı. */
+    const navigate = (path: string) => {
+      strategy.pushState({}, '', path, '');
+      insertIndexForUrlNavigation();
+    };
+
+    beforeEach(() => navigate('/start'));
+
+    it('stops on the page entry after skipping a stale entry backwards', async () => {
+      navigate('/a');
+      generateMobileOptimizedDialogHideController(jest.fn());
+      const flag = window.history.state.modalCloseFlag;
+      releaseOpenDialogs();
+      // Router dışı bir yazma dialog girdisini geride bırakır.
+      window.history.pushState({}, '', '/b');
+      insertIndexForUrlNavigation();
+
+      window.history.back();
+      await wait(ACCELERATION_SETTLE_MS);
+
+      expect(window.location.pathname).toBe('/a');
+      expect(window.history.state.dialogOpen).toBeUndefined();
+      expect(window.history.state.modalCloseFlag).toBe(flag);
+    });
+
+    it('skips consecutive stale entries left by repeated dialogs', async () => {
+      navigate('/a');
+      generateMobileOptimizedDialogHideController(jest.fn());
+      const firstFlag = window.history.state.modalCloseFlag;
+      generateMobileOptimizedDialogHideController(jest.fn());
+      releaseOpenDialogs();
+      window.history.pushState({}, '', '/b');
+      insertIndexForUrlNavigation();
+
+      window.history.back();
+      await wait(ACCELERATION_SETTLE_MS);
+
+      expect(window.location.pathname).toBe('/a');
+      expect(window.history.state.dialogOpen).toBeUndefined();
+      expect(window.history.state.modalCloseFlag).toBe(firstFlag);
+    });
+
+    it('returns to the page when forward lands on a stale entry at the top', async () => {
+      navigate('/a');
+      const closed = jest.fn();
+      generateMobileOptimizedDialogHideController(closed);
+      const flag = window.history.state.modalCloseFlag;
+
+      // Kullanıcı geri tuşuyla kapatır; dialog girdisi ileride kalır.
+      const back = nextPopState();
+      window.history.back();
+      await back;
+      expect(closed).toHaveBeenCalledTimes(1);
+
+      window.history.forward();
+      await wait(ACCELERATION_SETTLE_MS);
+
+      expect(window.location.pathname).toBe('/a');
+      expect(window.history.state.dialogOpen).toBeUndefined();
+      expect(window.history.state.modalCloseFlag).toBe(flag);
+    });
   });
 
   it('overwrites a stale dialog entry without dialog fields', () => {

@@ -1,0 +1,46 @@
+<p class="linked-accounts-desc">
+  {{ 'mona.oauth.linked-accounts-desc' | translate }}
+</p>
+
+@if (links(); as list) {
+@if (list.length) {
+<ul class="linked-accounts-list">
+  @for (link of list; track link.id) {
+  <li class="linked-account">
+    <span class="material-symbols-outlined" aria-hidden="true">link</span>
+    <div class="linked-account-info">
+      <strong>{{ providerLabel(link.provider) }}</strong>
+      @if (link.email) {
+      <span>{{ link.email }}</span>
+      }
+      <small>
+        <div>
+          {{ 'mona.oauth.linked-at' | translate }}:
+          {{ link.linkedAt | date: 'medium' }}
+
+        </div>
+        @if (link.lastLoginAt) {
+        <div>
+          {{ 'mona.oauth.last-login' | translate }}:
+          {{ link.lastLoginAt | date: 'medium' }}
+        </div>
+        }
+      </small>
+    </div>
+    <div class="linked-account-action">
+      <block-button iconClass="material-symbols-outlined" iconContent="link_off" iconPosition="RIGHT"
+        stringContent="mona.oauth.unlink" (click)="unlink(link)"></block-button>
+    </div>
+  </li>
+  }
+</ul>
+} @else {
+<lotus-web-message severity="info" text="{{ 'mona.oauth.no-links' | translate }}"></lotus-web-message>
+}
+}
+
+@if (googleClientId(); as clientId) {
+<p class="linked-accounts-add">{{ 'mona.oauth.add-link' | translate }}</p>
+<lotus-web-google-sign-in-button class="linked-accounts-provider-button" [clientId]="clientId"
+  (credential)="linkGoogle($event)"></lotus-web-google-sign-in-button>
+}

@@ -5,8 +5,13 @@ import { BasicOverlayService } from '@lotus/front-global/prompt-overlays';
 import { SearchableDataTableComponent } from '@lotus/front-global/table';
 import { PublisherTeamService } from '@lotus/front-global/publisher-teams/client';
 import { Optional } from '@ubs-platform/crud-base-common/utils';
-import { Capability, EntityOwnershipGroupCommonDTO, UserDTO } from '@ubs-platform/users-common';
+import { EntityOwnershipGroupCommonDTO, EOGUserEntityCapabilityDTO, UserDTO } from '@ubs-platform/users-common';
 import { SearchResult } from '@ubs-platform/crud-base-common';
+import {
+  DEFAULT_INITIAL_TEAM_ENTITY_CAPABILITIES,
+  INITIAL_TEAM_ENTITY_CAPABILITIES_DATA_KEY,
+} from '../team-members/entity-capability-group-config';
+import { collectAncestorRouteData } from '../team-members/route-data.util';
 @Component({
   selector: 'lib-teams-listing',
   standalone: false,
@@ -61,20 +66,11 @@ export class TeamsListingComponent {
             name: name,
             description:
               'Daha fazla bilgi için açıklama alanını ayarlarda doldurabilirsiniz.',
-            initialUserEntityCapabilities: [
-              {
-                entityGroup: 'LOTUS_QB',
-                entityName: 'QUESTION_BOOK',
-                // capability: 'OWNER',
-                capabilities: [Capability.OWNER]
-              },
-              {
-                entityGroup: 'POSTRAL',
-                entityName: 'ACCOUNT',
-                // capability: 'OWNER',
-                capabilities: [Capability.OWNER]
-              },
-            ],
+            initialUserEntityCapabilities:
+              (collectAncestorRouteData(this.activatedRoute)[
+                INITIAL_TEAM_ENTITY_CAPABILITIES_DATA_KEY
+              ] as EOGUserEntityCapabilityDTO[] | undefined) ??
+              DEFAULT_INITIAL_TEAM_ENTITY_CAPABILITIES,
           })
           .subscribe((data) => {
             const currentTeams = this.teams();

@@ -2,6 +2,15 @@
 <lotus-web-email-change-step-one></lotus-web-email-change-step-one>
 <h3>{{ 'general.password.change' | translate }}</h3>
 <lotus-web-change-password></lotus-web-change-password>
+<h3>{{ 'mona.oauth.linked-accounts' | translate }}</h3>
+<lotus-web-linked-accounts></lotus-web-linked-accounts>
+<h3>{{ 'mona.sessions.title' | translate }}</h3>
+<p>{{ 'mona.sessions.logout-all-desc' | translate }}</p>
+<block-button
+  buttonClass="danger"
+  (click)="logoutAllSessions()"
+  stringContent="mona.sessions.logout-all"
+></block-button>
 <h3>{{ 'general.phone.number' | translate }}</h3>
 <lotus-web-message
   severity="info"

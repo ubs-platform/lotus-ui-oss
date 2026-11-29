@@ -13,12 +13,40 @@ import {
   model,
 } from '@angular/core';
 import { UconsoleService } from '@lotus/front-global/debug-tools';
-import C2S, { SVGRenderingContext2D } from '@mithrandirii/canvas2svg';
 import { ThemeManager } from '@lotus/front-global/theme-management';
-import { UndoRedoHelper } from '@lotus/front-global/undo-redo-helper';
 import { Placement } from '../placement';
-import { BasicOverlayService } from '@lotus/front-global/prompt-overlays';
 import { OverlayPanelComponent } from '@lotus/front-global/overlay-panel';
+
+export interface DrawnStrokeEvent {
+  size: number;
+  canvasParentElement: HTMLElement;
+  /** Çizginin ekran (client) koordinatlarındaki sınırları. */
+  coordinates: { x: number; y: number; width: number; height: number };
+}
+
+/** Cihaz pikseli cinsinden dikdörtgen. */
+interface PixelRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * Bir işlemin geri alınabilmesi için yalnızca değişen bölgenin öncesi ve sonrası saklanır.
+ * `after` null ise bölge redo sırasında temizlenir (tümünü sil işlemi).
+ */
+interface HistoryPatch extends PixelRect {
+  before: ImageData;
+  after: ImageData | null;
+}
+
+interface StrokeBounds {
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+}
 
 @Component({
   selector: 'lotus-web-drawable-canvas',
@@ -32,17 +60,7 @@ export class DrawableCanvasComponent
   readonly safeTop = input('0px');
   readonly requestExitDrawMode = output<void>();
   readonly placementChange = output<Placement>();
-  readonly newPathInsert = output<{
-    svgElements: SVGElement[];
-    size: number;
-    canvasParentElement: HTMLElement;
-    coordinates: { x: number; y: number; width: number; height: number };
-  }>();
-  readonly pathRemoval = output<{
-    svgElements: SVGElement[];
-    size: number;
-    canvasParentElement: HTMLElement;
-  }>();
+  readonly newPathInsert = output<DrawnStrokeEvent>();
   readonly click = output<TouchEvent | MouseEvent>();
   readonly canvasWrap = viewChild<ElementRef<HTMLElement>>('canvas');
 
@@ -54,6 +72,12 @@ export class DrawableCanvasComponent
   readonly INITIAL_PEN_SIZE = 10;
   readonly INITIAL_PEN_HIGHLIGHTER = 20;
   readonly MARKER_COLOR = '#fff700';
+  /** Geri alınabilecek en fazla işlem sayısı. */
+  readonly MAX_HISTORY = 10;
+  /** iOS gibi tarayıcıların canvas alan sınırına takılmamak için üst sınır. */
+  private readonly MAX_CANVAS_PIXELS = 12_000_000;
+  private readonly MAX_CANVAS_DIMENSION = 16_384;
+  private readonly MAX_PIXEL_RATIO = 2;
 
   // Signals
   currentColor = model<string>('#000000');
@@ -63,6 +87,8 @@ export class DrawableCanvasComponent
   isPenOnly = model<boolean>(localStorage.getItem('pen-only-mode') === 'true');
   placement = signal<Placement>('bottom');
   multiTouch = signal<boolean>(false);
+  canUndo = signal(false);
+  canRedo = signal(false);
   // son 3 renk, default olarak siyah (dark tema ise beyaz), mavi, kırmızı ve sarı gelecek
   recentColors = signal<string[]>([
     this.penColorByTheme(),
@@ -70,21 +96,32 @@ export class DrawableCanvasComponent
     '#FF0000',
     '#FFFF00',
   ]);
-  // Non-reactive properties
-  ctx!: SVGRenderingContext2D;
-  ac?: string;
-  bc?: string;
-  canvasWidth!: number;
-  canvasHeight!: number;
-  // mouseMovement = false;
+
+  // Canvas durumu
+  private mainCanvas?: HTMLCanvasElement;
+  private mainCtx?: CanvasRenderingContext2D;
+  /** Kalem çizgisi bitene kadar opak olarak buraya çizilir; görünür şeffaflık CSS opacity ile verilir. */
+  private previewCanvas?: HTMLCanvasElement;
+  private previewCtx?: CanvasRenderingContext2D;
+  /** Silgi başlarken ana canvas'ın kopyası; undo için "önceki" bölge buradan okunur. */
+  private eraseBackupCanvas?: HTMLCanvasElement;
+  private pixelRatio = 1;
+  private cssWidth = 0;
+  private cssHeight = 0;
+  private undoStack: HistoryPatch[] = [];
+  private redoStack: HistoryPatch[] = [];
+  /** Çizim içeren bölgenin cihaz pikseli sınırları; "tümünü sil" geçmişini küçük tutmak için. */
+  private contentRect?: PixelRect;
+
   isTouchScreen = 'ontouchstart' in window;
-  svgElement!: SVGSVGElement;
   drawStarted = false;
   anyMotion = false;
-  undoRedoHelper = new UndoRedoHelper();
   resizeObs?: ResizeObserver;
   private resizeListener?: () => void;
-  mouseIsDown = signal<boolean>(false);
+  private strokeBounds?: StrokeBounds;
+  /** Fosforlu kalem tek path olarak yeniden çizildiği için noktaları tutulur. */
+  private strokePoints: { x: number; y: number }[] = [];
+  private activeLineCap: CanvasLineCap = 'round';
 
   // Computed
   cursorStyle = computed(() =>
@@ -96,19 +133,19 @@ export class DrawableCanvasComponent
   isPenWithoutMarker = computed(
     () => this.drawMode() === 'PEN' && this.currentColor() !== this.MARKER_COLOR
   );
-  touchType = 0;
-  targetTagname = '';
   penPressureBefor = 0;
   positionBefore?: { x: number; y: number };
-  colorChangeTimeout: any;
 
   constructor(
     private uConsole: UconsoleService,
-    private themeMan: ThemeManager,
-    private basicOverlay: BasicOverlayService
+    private themeMan: ThemeManager
   ) {
     // Initialize currentColor based on theme
     this.currentColor.set(this.penColorByTheme());
+    effect(() => {
+      this.height();
+      this.resizeCanvas();
+    });
   }
 
   ngOnDestroy(): void {
@@ -120,7 +157,7 @@ export class DrawableCanvasComponent
 
   ngAfterViewInit(): void {
     this.initializeCanvas();
-    this.resizeListener = () => this.setCanvasSizeAfterInitResize();
+    this.resizeListener = () => this.resizeCanvas();
     window.addEventListener('resize', this.resizeListener);
   }
 
@@ -140,7 +177,7 @@ export class DrawableCanvasComponent
     });
   }
 
-  setColorDirectly(color: string) {  
+  setColorDirectly(color: string) {
     if (this.drawMode() !== "ERASER" && this.currentColor() === color) {
       this.openColorPicker();
       return;
@@ -157,7 +194,6 @@ export class DrawableCanvasComponent
     if (this.drawMode() === "ERASER") {
       this.setPenRaw();
     }
-    // this.insertRecentColor(input.value);
   }
 
   updateSize(event: Event) {
@@ -168,75 +204,47 @@ export class DrawableCanvasComponent
     this.opacity.set((event.target as HTMLInputElement).valueAsNumber);
   }
 
-  reinit() {
-    this.svgElement.remove();
-    this.initializeCanvas();
-  }
-
   initializeCanvas() {
-    const canvasWrapRef = this.canvasWrap()!;
-    if (!canvasWrapRef) {
+    const wrap = this.canvasWrap()?.nativeElement;
+    if (!wrap || this.mainCanvas) {
       return;
     }
 
-    this.calculateCanvasHeight();
-    this.ctx = new C2S({
-      width: this.canvasWidth,
-      height: this.canvasHeight,
-    }) as any;
+    this.mainCanvas = document.createElement('canvas');
+    this.mainCanvas.className = 'draw-layer';
+    this.mainCanvas.tabIndex = 0;
+    this.mainCtx = this.mainCanvas.getContext('2d')!;
 
-    this.ctx.lineJoin = 'bevel';
-    this.ctx.lineCap = 'round';
-    this.svgElement = this.ctx.getSvg();
-    this.svgElement.tabIndex = 0;
+    this.previewCanvas = document.createElement('canvas');
+    this.previewCanvas.className = 'draw-layer preview-layer';
+    this.previewCtx = this.previewCanvas.getContext('2d')!;
 
-    this.resizeObs = new ResizeObserver(() =>
-      this.setCanvasSizeAfterInitResize()
-    );
-    const parentEl = canvasWrapRef.nativeElement.parentElement?.parentElement;
+    this.resizeCanvas();
+
+    this.resizeObs = new ResizeObserver(() => this.resizeCanvas());
+    const parentEl = wrap.parentElement?.parentElement;
     if (parentEl) {
       this.resizeObs.observe(parentEl);
     }
 
-    // PointerEvent API kullanarak kalem desteği ekle (modern cihazlar için)
-    if ('onpointerdown' in window) {
-      this.svgElement.addEventListener('pointerdown', (e) =>
-        this.pointerStart(e as PointerEvent)
-      );
-      this.svgElement.addEventListener('pointerup', (e) =>
-        this.pointerUp(e as PointerEvent)
-      );
-      this.svgElement.addEventListener('pointermove', (e) =>
-        this.pointerMove(e as PointerEvent)
-      );
-    }
-    // else {
-    // Zaten eski tarayıcılar muhakkak bir şekilde güncellenecektir, bu yüzden sadece mouse eventleri şimdilik bıraktım
-    // this.svgElement.addEventListener('mousedown', (e) => this.mouseIsDown.set(true));
-    // this.svgElement.addEventListener('mouseup', (e) => this.mouseIsDown.set(false));
-    // this.svgElement.addEventListener('mousemove', (e) => this.mouseMove(e));
-    // }
+    const canvas = this.mainCanvas;
+    canvas.addEventListener('pointerdown', (e) => this.pointerStart(e));
+    canvas.addEventListener('pointermove', (e) => this.pointerMove(e));
+    canvas.addEventListener('pointerup', (e) => this.pointerUp(e));
+    canvas.addEventListener('pointercancel', (e) => this.pointerUp(e));
 
-    this.svgElement.addEventListener('touchstart', (e) => {
+    const touchHandler = (e: TouchEvent) => {
       this.multiTouch.set(e.touches.length > 1);
       if (this.drawStarted || !this.isPenOnly()) {
         e.preventDefault();
       }
-    });
-    this.svgElement.addEventListener('touchend', (e) => {
-      this.multiTouch.set(e.touches.length > 1);
-      if (this.drawStarted || !this.isPenOnly()) {
-        e.preventDefault();
-      }
-    });
-    this.svgElement.addEventListener('touchmove', (e) => {
-      this.multiTouch.set(e.touches.length > 1);
-      if (this.drawStarted || !this.isPenOnly()) {
-        e.preventDefault();
-      }
-    });
+    };
+    canvas.addEventListener('touchstart', touchHandler);
+    canvas.addEventListener('touchend', touchHandler);
+    canvas.addEventListener('touchmove', touchHandler);
 
-    canvasWrapRef.nativeElement.appendChild(this.svgElement);
+    wrap.appendChild(canvas);
+    wrap.appendChild(this.previewCanvas);
   }
 
   setPlacement(newPlacement: Placement) {
@@ -246,43 +254,80 @@ export class DrawableCanvasComponent
     this.overlaySettingsOverlay()?.hideDialog();
   }
 
-  svgElementMouseDown = (e: MouseEvent) => {
-    // Handler reserved for future use
-  };
-  svgElementMouseUp = (e: MouseEvent) => {
-    // Handler reserved for future use
-  };
-
   keyDown($event: KeyboardEvent) {
-    if ($event.ctrlKey) {
-      if ($event.key.toLowerCase() === 'z') {
-        this.undoRedoHelper.undo();
-      } else if ($event.key.toLowerCase() === 'y') {
-        this.undoRedoHelper.redo();
-      }
+    if (!$event.ctrlKey && !$event.metaKey) {
+      return;
+    }
+    const key = $event.key.toLowerCase();
+    if (key === 'z' && !$event.shiftKey) {
+      this.undo();
+    } else if (key === 'y' || (key === 'z' && $event.shiftKey)) {
+      this.redo();
     }
   }
-
-  // clearElementFunction = (e: MouseEvent) => {
-  //   if (this.drawMode() === 'ERASER' && this.drawStarted) {
-  //     this.clearSVGElement(e.target as SVGGeometryElement);
-  //   }
-  // };
 
   sendExitRequest() {
     this.requestExitDrawMode.emit();
   }
 
   clear() {
-    if (this.ctx) {
-      this.ctx.clearRect(0, 0, this.canvasWidth, this.canvasHeight);
+    const ctx = this.mainCtx;
+    if (!ctx || !this.contentRect) {
+      return;
     }
-    this.undoRedoHelper.reset();
+    const rect = this.contentRect;
+    const before = ctx.getImageData(rect.x, rect.y, rect.w, rect.h);
+    ctx.clearRect(rect.x, rect.y, rect.w, rect.h);
+    this.contentRect = undefined;
+    this.pushHistory({ ...rect, before, after: null });
+  }
+
+  /** Çizimi ve geçmişi geri alınamaz şekilde sıfırlar (örn. soru değişince). */
+  reinit() {
+    if (this.mainCanvas && this.mainCtx) {
+      this.mainCtx.clearRect(0, 0, this.mainCanvas.width, this.mainCanvas.height);
+    }
+    if (this.previewCanvas && this.previewCtx) {
+      this.previewCtx.setTransform(1, 0, 0, 1, 0, 0);
+      this.previewCtx.clearRect(0, 0, this.previewCanvas.width, this.previewCanvas.height);
+    }
+    this.drawStarted = false;
+    this.positionBefore = undefined;
+    this.strokeBounds = undefined;
+    this.contentRect = undefined;
+    this.eraseBackupCanvas = undefined;
+    this.resetHistory();
+  }
+
+  undo() {
+    const patch = this.undoStack.pop();
+    if (!patch || !this.mainCtx) {
+      return;
+    }
+    this.mainCtx.putImageData(patch.before, patch.x, patch.y);
+    this.contentRect = this.unionRect(this.contentRect, patch);
+    this.redoStack.push(patch);
+    this.updateHistoryAbilities();
+  }
+
+  redo() {
+    const patch = this.redoStack.pop();
+    if (!patch || !this.mainCtx) {
+      return;
+    }
+    if (patch.after) {
+      this.mainCtx.putImageData(patch.after, patch.x, patch.y);
+      this.contentRect = this.unionRect(this.contentRect, patch);
+    } else {
+      this.mainCtx.clearRect(patch.x, patch.y, patch.w, patch.h);
+    }
+    this.undoStack.push(patch);
+    this.updateHistoryAbilities();
   }
 
   setMarker() {
     this.drawMode.set('PEN');
-    this.ctx!.lineCap = 'butt';
+    this.activeLineCap = 'butt';
     this.size.set(this.INITIAL_PEN_SIZE);
     this.opacity.set(75);
     this.currentColor.set(this.MARKER_COLOR);
@@ -290,11 +335,11 @@ export class DrawableCanvasComponent
 
   setPenRaw() {
     this.drawMode.set('PEN');
-    this.ctx!.lineCap = 'round';
+    this.activeLineCap = 'round';
   }
 
   setPen() {
-    this.setPenRaw()
+    this.setPenRaw();
     this.size.set(this.INITIAL_PEN_SIZE);
     this.opacity.set(100);
     this.currentColor.set(this.penColorByTheme());
@@ -306,194 +351,99 @@ export class DrawableCanvasComponent
 
   setEraser() {
     this.drawMode.set('ERASER');
-    this.ctx!.lineCap = 'round';
   }
 
   setScroll() {
     this.drawMode.set('SCROLL');
   }
 
-  setCanvasSizeAfterInitResize() {
-    this.calculateCanvasHeight();
-    if (this.ctx && this.ctx.canvas) {
-      this.ctx.canvas.height = this.canvasHeight;
-      this.ctx.canvas.width = this.canvasWidth;
-    }
-  }
-
-  calculateCanvasHeight() {
-    this.canvasWrap()!.nativeElement.getBoundingClientRect();
-    this.canvasWidth = window.innerWidth * 2;
-    this.canvasHeight = Math.max(this.height() ?? 0, window.innerHeight) * 2;
-  }
-
-  removeSvgThingFromIt(event: PointerEvent, x: number, y: number) {
-    event.preventDefault();
-    this.ctx?.closePath();
-    // const groupId = ((e.target as SVGElement).getAttribute('pathGroupId'));
-    const svgElementsUnderPoint = document
-      .elementsFromPoint(x, y)
-      .find(
-        (el) =>
-          el instanceof SVGElement && el.getAttribute('pathGroupId') != null
-      ) as SVGElement | undefined;
-    const groupId = svgElementsUnderPoint?.getAttribute('pathGroupId');
-    const parent = svgElementsUnderPoint?.parentElement;
-    if (!parent) {
+  /**
+   * Canvas boyutunu görünür alana göre ayarlar. Sorunun altında ek karalama alanı
+   * kalması için yükseklik içerik/pencere yüksekliğinin iki katıdır. Mevcut çizim korunur.
+   */
+  resizeCanvas() {
+    const wrap = this.canvasWrap()?.nativeElement;
+    const main = this.mainCanvas;
+    const preview = this.previewCanvas;
+    if (!wrap || !main || !preview || !this.mainCtx) {
       return;
     }
-    const elements = parent.querySelectorAll(`[pathGroupId="${groupId}"]`);
 
-    if (elements.length > 0) {
-      let elementsArray: SVGElement[] = [];
-      elements.forEach((el) => {
-        elementsArray.push(el as SVGElement);
-      });
-      this.undoForEraserInsert(elementsArray);
-    }
-  }
+    const cssWidth = Math.ceil(wrap.clientWidth || window.innerWidth);
+    const cssHeight = Math.ceil(
+      Math.max(this.height() ?? 0, window.innerHeight) * 2
+    );
+    const ratio = this.calculatePixelRatio(cssWidth, cssHeight);
+    const pixelWidth = Math.floor(cssWidth * ratio);
+    const pixelHeight = Math.floor(cssHeight * ratio);
 
-  // clearSVGElement(target: SVGGeometryElement) {
-  //   this.targetTagname = target.tagName;
-  //   if (target.tagName === 'path') {
-  //     this.undoForEraserInsert(target);
-  //   }
-  // }
-
-  drawStart(x: any, y: any) {
-    if (this.ctx && !this.drawStarted) {
-      this.drawStarted = true;
-      // this.ctx.fillRect(x, y, 1, 1);
-      this.anyMotion = true;
-      this.ctx.beginPath();
-
-      this.ctx.fillStyle = this.getColorWithAlpha();
-      this.ctx.moveTo(x, y);
-      this.insertRecentColor(this.currentColor());
-    }
-  }
-
-  getColorWithAlpha(): string {
-    const op = ((this.opacity() / 100) * 255).toString(16).padStart(2, '0');
-
-    if (this.ctx) {
-      this.ctx.globalAlpha = this.opacity() / 100;
-      this.ctx.globalCompositeOperation = 'lighter';
-    }
-
-    return this.currentColor();
-  }
-
-  touchStop() {
-    this.uConsole.setValue('canvas draw', 'mouseup / touchStop');
-    this.positionBefore = undefined;
-    if (this.ctx) {
-      this.ctx.closePath();
-    }
-    // Yeni eklenen path elementini al ve undo için gerekli bilgileri hazırla. Yeni eklenenleri ayırmak için attribute içine bir prop ekleyeceğiz. Yeni eklenenlerde bu prop olacak.
-
-    const parent = this.ctx?.getSvg().querySelector('g');
-    if (!parent) {
+    if (
+      cssWidth === this.cssWidth &&
+      cssHeight === this.cssHeight &&
+      pixelWidth === main.width &&
+      pixelHeight === main.height
+    ) {
       return;
     }
-    const elements: SVGElement[] = [];
-    const pathGroupId = new Date().toISOString();
-    for (let index = 0; index < parent.children.length; index++) {
-      const element = parent.children[index];
-      if (
-        element instanceof SVGElement &&
-        element.tagName == 'path' &&
-        element.getAttribute('pathGroupId') == null
-      ) {
-        element.setAttribute('pathGroupId', pathGroupId);
-        elements.push(element as SVGElement);
+
+    // Canvas boyutu değişince içerik silinir; önce kopyalayıp sonra geri çiziyoruz.
+    let snapshot: HTMLCanvasElement | undefined;
+    if (main.width > 0 && main.height > 0 && this.contentRect) {
+      snapshot = document.createElement('canvas');
+      snapshot.width = main.width;
+      snapshot.height = main.height;
+      snapshot.getContext('2d')!.drawImage(main, 0, 0);
+    }
+
+    const ratioChanged = ratio !== this.pixelRatio;
+    const scaleFactor = ratio / this.pixelRatio;
+    this.pixelRatio = ratio;
+    this.cssWidth = cssWidth;
+    this.cssHeight = cssHeight;
+
+    for (const canvas of [main, preview]) {
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
+      canvas.style.width = cssWidth + 'px';
+      canvas.style.height = cssHeight + 'px';
+    }
+    this.eraseBackupCanvas = undefined;
+
+    if (snapshot) {
+      if (ratioChanged) {
+        this.mainCtx.drawImage(
+          snapshot,
+          0,
+          0,
+          snapshot.width * scaleFactor,
+          snapshot.height * scaleFactor
+        );
+        // Kayıtlı bölgeler eski piksel oranına göre; artık geçersizler.
+        this.resetHistory();
+        this.contentRect = { x: 0, y: 0, w: pixelWidth, h: pixelHeight };
+      } else {
+        this.mainCtx.drawImage(snapshot, 0, 0);
       }
     }
-    const elementsCoordinates = this.calculateSvgPathSizeAndPosition(elements as SVGPathElement[]);
-    // Çizilen pathler tek bir grup altında toplanacak. Silme işlemi de bu grup üzerinden yapılacak. Böylece çoklu çizim desteği sağlanmış olacak.
-    if (elements.length > 0) {
-      this.undoForPenInsert(elements);
-      this.newPathInsert.emit({
-        // şimdilik son eklenen elementi alıyoruz. Çoklu çizim desteği için bunu array olarak göndermek gerekebilir.
-        svgElements: elements,
-        size: this.size(),
-        canvasParentElement: this.canvasWrap()!.nativeElement,
-        coordinates: elementsCoordinates
-      });
+    if (this.contentRect) {
+      this.contentRect = this.clampRect(this.contentRect);
     }
   }
 
-  private undoForPenInsert(elements: SVGElement[]) {
-    const originalD = elements.map((el) => el.getAttribute('d') || '');
-    this.undoRedoHelper.pushOperationQueue(
-      {
-        apply: async () => {
-          elements.forEach((el, index) =>
-            el.setAttribute('d', originalD[index])
-          );
-        },
-        revert: async () => {
-          elements.forEach((el) => el.setAttribute('d', ''));
-        },
-      },
-      true,
-      false
-    );
+  private calculatePixelRatio(cssWidth: number, cssHeight: number): number {
+    let ratio = Math.min(window.devicePixelRatio || 1, this.MAX_PIXEL_RATIO);
+    const area = cssWidth * cssHeight;
+    if (area > 0 && area * ratio * ratio > this.MAX_CANVAS_PIXELS) {
+      ratio = Math.sqrt(this.MAX_CANVAS_PIXELS / area);
+    }
+    const largestSide = Math.max(cssWidth, cssHeight);
+    if (largestSide * ratio > this.MAX_CANVAS_DIMENSION) {
+      ratio = this.MAX_CANVAS_DIMENSION / largestSide;
+    }
+    return ratio;
   }
 
-  private undoForEraserInsert(elements: SVGElement[]) {
-    const originalD = elements.map((el) => el.getAttribute('d') || '');
-    this.undoRedoHelper.pushOperationQueue(
-      {
-        apply: async () => {
-          elements.forEach((el) => el.setAttribute('d', ''));
-          this.pathRemoval.emit({
-            svgElements: elements,
-            size: this.size(),
-            canvasParentElement: this.canvasWrap()!.nativeElement,
-          });
-        },
-        revert: async () => {
-          elements.forEach((el, index) =>
-            el.setAttribute('d', originalD[index])
-          );
-        },
-      },
-      true,
-      true
-    );
-  }
-
-  determineTouch(e: TouchEvent): { x: number; y: number } {
-    const touch = e.targetTouches[0];
-    const rectx = this.canvasWrap()!.nativeElement.getBoundingClientRect();
-    const offsetX = touch.clientX - window.scrollX - rectx.left;
-    const offsetY = touch.clientY - window.scrollY - rectx.top;
-    this.bc = offsetX + ' ' + offsetY;
-
-    return {
-      x: offsetX,
-      y: offsetY,
-    };
-  }
-
-  determineMouseDraw(e: MouseEvent): { x: number; y: number } {
-    const rectx = this.canvasWrap()!.nativeElement.getBoundingClientRect();
-    const offsetX = e.clientX - window.scrollX - rectx.left;
-    const offsetY = e.clientY - window.scrollY - rectx.top;
-    this.bc = offsetX + ' ' + offsetY;
-    this.basicOverlay.alert(
-      this.bc ? `Coordinates: ${this.bc}` : 'Could not determine coordinates',
-      '',
-      'neutral'
-    );
-    return {
-      x: offsetX,
-      y: offsetY,
-    };
-  }
-
-  // PointerEvents için yeni metodlar - Samsung S Pen desteği
+  // PointerEvents - Samsung S Pen desteği
   pointerStart(e: PointerEvent) {
     this.anyMotion = false;
     this.uConsole.setValue(
@@ -504,16 +454,29 @@ export class DrawableCanvasComponent
     if (this.isPenOnly() && e.pointerType !== 'pen') {
       return;
     }
+    if (this.drawStarted || !this.mainCtx) {
+      return;
+    }
+    const mode = this.drawMode();
+    if (mode !== 'PEN' && mode !== 'ERASER') {
+      return;
+    }
 
-    if (this.drawMode() === 'PEN') {
-      e.preventDefault();
+    e.preventDefault();
+    this.mainCanvas?.setPointerCapture?.(e.pointerId);
+    const point = this.determinePointer(e);
+    this.drawStarted = true;
+    this.positionBefore = point;
+    this.penPressureBefor = 0;
+    this.strokeBounds = undefined;
+    this.strokePoints = [point];
 
-      const { x, y } = this.determinePointer(e);
-      this.ac = x + 'x' + y;
-      this.drawStart(x, y);
-    } else if (this.drawMode() === 'ERASER') {
-      this.drawStarted = true;
-      this.removeSvgThingFromIt(e, e.clientX, e.clientY);
+    if (mode === 'PEN') {
+      this.previewCanvas!.style.opacity = String(this.opacity() / 100);
+      this.insertRecentColor(this.currentColor());
+    } else {
+      this.prepareEraseBackup();
+      this.eraseSegment(point, point);
     }
   }
 
@@ -521,7 +484,7 @@ export class DrawableCanvasComponent
     if (
       !this.drawStarted ||
       (this.isPenOnly() && e.pointerType !== 'pen') ||
-      !this.ctx
+      !this.mainCtx
     ) {
       return;
     }
@@ -533,66 +496,305 @@ export class DrawableCanvasComponent
     );
     e.preventDefault();
 
-    if (this.drawMode() === 'PEN') {
-      this.drawMovePointer(e);
-      return;
+    const point = this.determinePointer(e);
+    const from = this.positionBefore ?? point;
+    if (this.drawMode() === 'PEN' && this.isMarkerStroke()) {
+      this.strokePoints.push(point);
+      this.drawMarkerPath(from, point);
+    } else if (this.drawMode() === 'PEN') {
+      this.drawPenSegment(from, point, e.pressure);
+    } else if (this.drawMode() === 'ERASER') {
+      this.eraseSegment(from, point);
     }
-    if (this.drawMode() === 'ERASER') {
-      this.removeSvgThingFromIt(e, e.clientX, e.clientY);
-      return;
-    }
+    this.positionBefore = point;
   }
 
   pointerUp(e: PointerEvent) {
+    if (!this.drawStarted) {
+      return;
+    }
     this.drawStarted = false;
+    this.positionBefore = undefined;
 
-    if (this.anyMotion) {
-      this.touchStop();
+    if (this.drawMode() === 'ERASER') {
+      this.commitErase();
+      if (!this.anyMotion) {
+        this.click.emit(e);
+      }
+    } else if (this.anyMotion) {
+      this.commitPenStroke();
     } else {
-      this.click.emit(e as any);
+      this.click.emit(e);
     }
     this.anyMotion = false;
   }
 
   determinePointer(e: PointerEvent): { x: number; y: number } {
-    const rectx = this.canvasWrap()!.nativeElement.getBoundingClientRect();
-    const offsetX = e.clientX - window.scrollX - rectx.left;
-    const offsetY = e.clientY - window.scrollY - rectx.top;
-    this.bc = offsetX + ' ' + offsetY;
-
+    const rect = this.canvasWrap()!.nativeElement.getBoundingClientRect();
     return {
-      x: offsetX,
-      y: offsetY,
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top,
     };
   }
 
-  private drawMovePointer(e: PointerEvent) {
-    if (this.ctx && this.drawStarted) {
-      const { x, y } = this.determinePointer(e);
-      const pressure = Math.max(
-        e.pressure > 0 ? this.size() * e.pressure : this.size(),
-        this.size() / 5
-      );
-
-      this.ac = x + 'x' + y;
-      this.ctx.lineWidth = pressure;
-      // Basınç değişimini algıla ve yeni bir path başlat. Bu nedenle pathler kesikli kesikli görünmeyecek, tek bir path olarak görünecek. Ayrıca bu sayede undo işlemi de tek bir path üzerinden yapılabilecek.
-      if (
-        this.penPressureBefor &&
-        this.positionBefore &&
-        Math.abs(pressure - this.penPressureBefor) != 0
-      ) {
-        this.ctx.closePath();
-        this.ctx.beginPath();
-        this.ctx.moveTo(this.positionBefore.x, this.positionBefore.y);
-      }
-      this.ctx.lineWidth = pressure;
-      this.ctx.lineTo(x, y);
-      this.ctx.strokeStyle = this.getColorWithAlpha();
-      this.ctx.stroke();
-      this.penPressureBefor = pressure;
-      this.positionBefore = { x, y };
+  private drawPenSegment(
+    from: { x: number; y: number },
+    to: { x: number; y: number },
+    rawPressure: number
+  ) {
+    const ctx = this.previewCtx;
+    if (!ctx) {
+      return;
     }
+    const lineWidth = Math.max(
+      rawPressure > 0 ? this.size() * rawPressure : this.size(),
+      this.size() / 5
+    );
+    ctx.setTransform(this.pixelRatio, 0, 0, this.pixelRatio, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.lineCap = this.activeLineCap;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = this.currentColor();
+    ctx.lineWidth = lineWidth;
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
+    ctx.stroke();
+    this.penPressureBefor = lineWidth;
+    this.extendStrokeBounds(from, to, lineWidth);
+  }
+
+  private isMarkerStroke(): boolean {
+    return this.activeLineCap === 'butt';
+  }
+
+  /**
+   * Fosforlu kalem: düz uçlu parçalar eklemlerde boşluk bırakacağı için tüm çizgi
+   * her harekette tek path olarak, orta noktalardan geçen eğrilerle yeniden çizilir.
+   */
+  private drawMarkerPath(
+    from: { x: number; y: number },
+    to: { x: number; y: number }
+  ) {
+    const ctx = this.previewCtx;
+    const points = this.strokePoints;
+    if (!ctx || points.length < 2) {
+      return;
+    }
+    const lineWidth = this.size();
+
+    const previousRect = this.strokeBounds && this.boundsToPixelRect(this.strokeBounds);
+    if (previousRect) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(previousRect.x, previousRect.y, previousRect.w, previousRect.h);
+    }
+    this.extendStrokeBounds(from, to, lineWidth);
+
+    ctx.setTransform(this.pixelRatio, 0, 0, this.pixelRatio, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.lineCap = 'butt';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = this.currentColor();
+    ctx.lineWidth = lineWidth;
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+    for (let i = 1; i < points.length - 1; i++) {
+      const midX = (points[i].x + points[i + 1].x) / 2;
+      const midY = (points[i].y + points[i + 1].y) / 2;
+      ctx.quadraticCurveTo(points[i].x, points[i].y, midX, midY);
+    }
+    const last = points[points.length - 1];
+    ctx.lineTo(last.x, last.y);
+    ctx.stroke();
+  }
+
+  private eraseSegment(
+    from: { x: number; y: number },
+    to: { x: number; y: number }
+  ) {
+    const ctx = this.mainCtx;
+    if (!ctx) {
+      return;
+    }
+    const lineWidth = this.eraserSize();
+    ctx.save();
+    ctx.setTransform(this.pixelRatio, 0, 0, this.pixelRatio, 0, 0);
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = lineWidth;
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
+    ctx.stroke();
+    ctx.restore();
+    this.extendStrokeBounds(from, to, lineWidth);
+  }
+
+  private eraserSize(): number {
+    return Math.max(this.size() * 2, 16);
+  }
+
+  private prepareEraseBackup() {
+    const main = this.mainCanvas!;
+    if (
+      !this.eraseBackupCanvas ||
+      this.eraseBackupCanvas.width !== main.width ||
+      this.eraseBackupCanvas.height !== main.height
+    ) {
+      this.eraseBackupCanvas = document.createElement('canvas');
+      this.eraseBackupCanvas.width = main.width;
+      this.eraseBackupCanvas.height = main.height;
+    }
+    const backupCtx = this.eraseBackupCanvas.getContext('2d')!;
+    backupCtx.clearRect(0, 0, main.width, main.height);
+    backupCtx.drawImage(main, 0, 0);
+  }
+
+  private commitPenStroke() {
+    const ctx = this.mainCtx;
+    const preview = this.previewCanvas;
+    const rect = this.strokePixelRect();
+    if (!ctx || !preview || !rect) {
+      return;
+    }
+
+    const before = ctx.getImageData(rect.x, rect.y, rect.w, rect.h);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = this.opacity() / 100;
+    ctx.drawImage(preview, rect.x, rect.y, rect.w, rect.h, rect.x, rect.y, rect.w, rect.h);
+    ctx.restore();
+    const after = ctx.getImageData(rect.x, rect.y, rect.w, rect.h);
+
+    const previewCtx = this.previewCtx!;
+    previewCtx.setTransform(1, 0, 0, 1, 0, 0);
+    previewCtx.clearRect(rect.x, rect.y, rect.w, rect.h);
+
+    this.contentRect = this.unionRect(this.contentRect, rect);
+    this.pushHistory({ ...rect, before, after });
+    this.emitStroke(rect);
+  }
+
+  private commitErase() {
+    const ctx = this.mainCtx;
+    const backup = this.eraseBackupCanvas;
+    const rect = this.strokePixelRect();
+    if (!ctx || !backup || !rect) {
+      return;
+    }
+    const before = backup
+      .getContext('2d')!
+      .getImageData(rect.x, rect.y, rect.w, rect.h);
+    const after = ctx.getImageData(rect.x, rect.y, rect.w, rect.h);
+    this.pushHistory({ ...rect, before, after });
+  }
+
+  private emitStroke(rect: PixelRect) {
+    const wrap = this.canvasWrap()!.nativeElement;
+    const wrapRect = wrap.getBoundingClientRect();
+    this.newPathInsert.emit({
+      size: this.size(),
+      canvasParentElement: wrap,
+      coordinates: {
+        x: wrapRect.left + rect.x / this.pixelRatio,
+        y: wrapRect.top + rect.y / this.pixelRatio,
+        width: rect.w / this.pixelRatio,
+        height: rect.h / this.pixelRatio,
+      },
+    });
+  }
+
+  private extendStrokeBounds(
+    from: { x: number; y: number },
+    to: { x: number; y: number },
+    lineWidth: number
+  ) {
+    const pad = lineWidth / 2 + 1;
+    const b = this.strokeBounds ?? {
+      minX: Infinity,
+      minY: Infinity,
+      maxX: -Infinity,
+      maxY: -Infinity,
+    };
+    b.minX = Math.min(b.minX, from.x - pad, to.x - pad);
+    b.minY = Math.min(b.minY, from.y - pad, to.y - pad);
+    b.maxX = Math.max(b.maxX, from.x + pad, to.x + pad);
+    b.maxY = Math.max(b.maxY, from.y + pad, to.y + pad);
+    this.strokeBounds = b;
+  }
+
+  /** Çizgi sınırlarını canvas içine kırpılmış cihaz pikseli dikdörtgenine çevirir. */
+  private strokePixelRect(): PixelRect | undefined {
+    const b = this.strokeBounds;
+    this.strokeBounds = undefined;
+    this.strokePoints = [];
+    if (!b) {
+      return undefined;
+    }
+    return this.boundsToPixelRect(b);
+  }
+
+  private boundsToPixelRect(b: StrokeBounds): PixelRect | undefined {
+    const r = this.pixelRatio;
+    return this.clampRect({
+      x: Math.floor(b.minX * r),
+      y: Math.floor(b.minY * r),
+      w: Math.ceil((b.maxX - b.minX) * r) + 2,
+      h: Math.ceil((b.maxY - b.minY) * r) + 2,
+    });
+  }
+
+  private clampRect(rect: PixelRect): PixelRect | undefined {
+    const main = this.mainCanvas;
+    if (!main) {
+      return undefined;
+    }
+    const x = Math.max(0, rect.x);
+    const y = Math.max(0, rect.y);
+    const right = Math.min(main.width, rect.x + rect.w);
+    const bottom = Math.min(main.height, rect.y + rect.h);
+    if (right <= x || bottom <= y) {
+      return undefined;
+    }
+    return { x, y, w: right - x, h: bottom - y };
+  }
+
+  private unionRect(a: PixelRect | undefined, b: PixelRect): PixelRect {
+    if (!a) {
+      return { x: b.x, y: b.y, w: b.w, h: b.h };
+    }
+    const x = Math.min(a.x, b.x);
+    const y = Math.min(a.y, b.y);
+    return {
+      x,
+      y,
+      w: Math.max(a.x + a.w, b.x + b.w) - x,
+      h: Math.max(a.y + a.h, b.y + b.h) - y,
+    };
+  }
+
+  private pushHistory(patch: HistoryPatch) {
+    this.undoStack.push(patch);
+    if (this.undoStack.length > this.MAX_HISTORY) {
+      this.undoStack.shift();
+    }
+    this.redoStack = [];
+    this.updateHistoryAbilities();
+  }
+
+  private resetHistory() {
+    this.undoStack = [];
+    this.redoStack = [];
+    this.updateHistoryAbilities();
+  }
+
+  private updateHistoryAbilities() {
+    this.canUndo.set(this.undoStack.length > 0);
+    this.canRedo.set(this.redoStack.length > 0);
   }
 
   togglePenOnlyMode() {
@@ -602,34 +804,13 @@ export class DrawableCanvasComponent
   setPenOnlyMode(value: boolean) {
     this.isPenOnly.set(value);
     localStorage.setItem('pen-only-mode', this.isPenOnly() ? 'true' : 'false');
-    console.info('Pen-Only Mode:', this.isPenOnly() ? 'ENABLED' : 'DISABLED');
   }
 
   openColorPicker() {
     this.colorPickerInput()?.nativeElement.click();
   }
 
-
   toggleOverlaySettings(event: Event) {
     this.overlaySettingsOverlay()?.toggleDialog(event as MouseEvent);
-  }
-
-  calculateSvgPathSizeAndPosition(path: SVGPathElement[]): { x: number; y: number; width: number; height: number } {
-    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-    path.forEach((p, index) => {
-
-      const rect = p.getBoundingClientRect();
-      minX = Math.min(minX, rect.left);
-      minY = Math.min(minY, rect.top);
-      maxX = Math.max(maxX, rect.right);
-      maxY = Math.max(maxY, rect.bottom);
-    });
-
-    return {
-      x: minX,
-      y: minY,
-      width: maxX - minX,
-      height: maxY - minY
-    };
   }
 }

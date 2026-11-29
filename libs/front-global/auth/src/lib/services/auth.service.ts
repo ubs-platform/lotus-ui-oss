@@ -44,4 +44,9 @@ export class AuthService {
   logout() {
     return this.http.post(`${this.RESOURCE_URL}/logout`, null).pipe();
   }
+
+  /** Revokes every session of the current user, this one included. */
+  logoutAll() {
+    return this.http.post<void>(`${this.RESOURCE_URL}/logout-all`, null);
+  }
 }

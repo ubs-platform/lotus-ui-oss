@@ -1,0 +1,84 @@
+<div
+  class="login-screen-wrap h-full w-full flex flex-row align-items-center justify-content-center"
+>
+  <div class="mona-centered-card p-4 overflow-auto">
+    @switch (state()) {
+      @case ('loading') {
+        <p>{{ 'mona.oauth.loading' | translate }}</p>
+      }
+      @case ('expired') {
+        <h1>{{ 'mona.oauth.expired-title' | translate }}</h1>
+        <p>{{ 'mona.oauth.expired-desc' | translate }}</p>
+        <block-button
+          [cover]="true"
+          buttonClass="primary"
+          iconClass="material-symbols-outlined"
+          iconContent="login"
+          iconPosition="RIGHT"
+          routerLink="/login"
+          stringContent="mona.login"
+        ></block-button>
+      }
+      @case ('form') {
+        <h1>{{ 'mona.oauth.register-title' | translate }}</h1>
+        <p>
+          {{ 'mona.oauth.register-desc' | translate }}
+          <strong>{{ email() }}</strong>
+        </p>
+        <minky-reform-prime [reform]="reform">
+          <ng-template title-link let-title="title">
+            {{ title | translate }}
+          </ng-template>
+        </minky-reform-prime>
+        <div class="oauth-consents">
+          <toggle
+            [checkboxStyle]="true"
+            [value]="termsAccepted()"
+            [checkOnClickInput]="false"
+            [checkOnClickText]="false"
+            (click)="toggleTerms()"
+            label="mona.oauth.accept-terms"
+          ></toggle>
+          <toggle
+            [checkboxStyle]="true"
+            [value]="privacyAccepted()"
+            [checkOnClickInput]="false"
+            [checkOnClickText]="false"
+            (click)="togglePrivacy()"
+            label="mona.oauth.accept-privacy"
+          ></toggle>
+        </div>
+        <block-button
+          [cover]="true"
+          buttonClass="primary"
+          iconClass="material-symbols-outlined"
+          iconContent="chevron_right"
+          iconPosition="RIGHT"
+          [disabled]="saving() || !termsAccepted() || !privacyAccepted()"
+          (click)="submit()"
+          stringContent="mona.oauth.register-submit"
+        ></block-button>
+      }
+      @case ('done') {
+        <div class="oauth-done">
+          <span
+            class="oauth-done-icon text-green-400 material-symbols-outlined"
+            aria-hidden="true"
+            >check_circle</span
+          >
+          <h1>{{ 'mona.oauth.done-title' | translate }}</h1>
+          <p>{{ 'mona.oauth.done-desc' | translate }}</p>
+          <block-button
+            [cover]="true"
+            buttonClass="primary"
+            iconClass="material-symbols-outlined"
+            iconContent="chevron_right"
+            iconPosition="RIGHT"
+            (click)="continue()"
+            stringContent="mona.oauth.done-continue"
+          ></block-button>
+        </div>
+      }
+    }
+  </div>
+</div>

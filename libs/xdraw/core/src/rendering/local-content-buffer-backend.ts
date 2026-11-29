@@ -21,7 +21,9 @@ export class LocalContentBufferBackend implements ContentBufferBackend {
     setSnapshot(data: XDrawData, dataRevision: number): void {
         this.data = data;
         this.dataRevision = dataRevision;
-        this.currentFrame = undefined;
+        // currentFrame bilerek temizlenmez: renderer canvas'i yeniden kullanir ve bir sonraki
+        // rebuild'e kadar eski pikselleri tutar. Boylece yeni buffer hazir olana kadar (or. worker'a
+        // donus sirasinda) ekran bos kalmaz, eski kare gosterilir (stale-while-revalidate).
         this.renderer.invalidate();
     }
 
@@ -29,7 +31,6 @@ export class LocalContentBufferBackend implements ContentBufferBackend {
 
     setInvertLightness(enabled: boolean): void {
         this.renderer.setInvertLightness(enabled);
-        this.currentFrame = undefined;
     }
 
     setViewport(viewport: ContentBufferViewport, renderRevision: number): void {
@@ -95,7 +96,6 @@ export class LocalContentBufferBackend implements ContentBufferBackend {
 
         XdrawDataUtils.applyContentBufferDeltas(this.data, deltas);
         this.dataRevision = dataRevision;
-        this.currentFrame = undefined;
         this.renderer.invalidate();
     }
 }

@@ -16,6 +16,11 @@
     >
       {{ 'mona.login' | translate }}
     </block-button>
+    <lotus-web-oauth-login-buttons
+      [redirectTo]="redirectTo"
+      [rememberMe]="rememberMe"
+      (loginSuccess)="loginSuccess.emit(true)"
+    ></lotus-web-oauth-login-buttons>
     <block-button
       [cover]="true"
       buttonClass="surface"

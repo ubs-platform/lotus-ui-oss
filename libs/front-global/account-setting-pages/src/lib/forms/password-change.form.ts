@@ -41,4 +41,11 @@ export class PasswordChangeForm {
     validators: [new RequiredValidator(), new Samety()],
   })
   newPasswordRepeat!: string;
+
+  @minky({
+    inputType: 'checkbox',
+    label: 'mona.sessions.logout-other-sessions',
+    defaultValueConstructor: () => true,
+  })
+  logoutOtherSessions?: boolean;
 }

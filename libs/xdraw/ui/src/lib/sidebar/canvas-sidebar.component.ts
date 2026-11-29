@@ -36,7 +36,7 @@ export class CanvasSidebarComponent {
     readonly holder = input.required<XDrawDataHolder>();
     readonly canUndo = input(false);
     readonly canRedo = input(false);
-
+    readonly dimmed = input(false);
     readonly downloadProject = output<boolean>();
     readonly openProjectFromFile = output<void>();
     readonly saveAndShareProject = output<void>();

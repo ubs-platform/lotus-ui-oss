@@ -2,6 +2,8 @@ export * from './lib/auth.module';
 export * from './lib/common/token-getter';
 export * from './lib/services/auth-management.service';
 export * from './lib/services/auth.service';
+export * from './lib/services/oauth-login.service';
+export * from './lib/oauth/google-identity';
 export * from './lib/services/user-register.service';
 export * from './lib/services/user.service';
 export * from './lib/services/role.service';

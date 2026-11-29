@@ -424,7 +424,59 @@
   {
     "prefix": "users.errors",
     "stringMap": {
-      "fail-authentication": "Kullanıcı bulunamadı ya da parolalar uyuşmuyor"
+      "fail-authentication": "Kullanıcı bulunamadı ya da parolalar uyuşmuyor",
+      "exist-username": "Bu kullanıcı adı zaten kullanılıyor",
+      "exist-primary-mail": "Bu e-posta adresiyle kayıtlı bir hesap zaten var",
+      "empty-data": "Lütfen gerekli alanları doldurun",
+      "inactive-user": "Hesabınız aktif değil ya da askıya alınmış",
+      "notfound-oauth-provider": "Bu giriş yöntemi şu an kullanılamıyor",
+      "invalid-oauth-credential": "Giriş doğrulanamadı, lütfen tekrar deneyin",
+      "unverified-oauth-email": "Hesabınızın e-posta adresi doğrulanmamış",
+      "notfound-oauth-session": "Giriş oturumunun süresi doldu, lütfen tekrar giriş yapın",
+      "too-many-oauth-link-attempts": "Çok fazla hatalı parola denemesi yapıldı, lütfen tekrar giriş yapın",
+      "already-linked-oauth-account": "Bu hesap başka bir kullanıcıya bağlı",
+      "notfound-oauth-link": "Bağlantı bulunamadı",
+      "last-login-method": "Tek giriş yönteminizi kaldıramazsınız, önce bir parola belirleyin"
+    }
+  },
+  {
+    "prefix": "mona.oauth",
+    "stringMap": {
+      "or": "veya",
+      "link-title": "Hesabınızı bağlayın",
+      "link-desc": "Bu e-posta adresiyle kayıtlı bir hesabınız var ancak henüz bağlı değil. Hesabınızı bağlamak için parolanızı girin.",
+      "unknown-error": "Beklenmeyen bir hata oluştu",
+      "loading": "Yükleniyor...",
+      "expired-title": "Oturumun süresi doldu",
+      "expired-desc": "Üyeliği tamamlamak için lütfen tekrar giriş yapın.",
+      "register-title": "Üyeliği tamamla",
+      "register-desc": "Hesabınız şu e-posta adresiyle oluşturulacak:",
+      "register-submit": "Üyeliği tamamla",
+      "register-failed": "Üyelik tamamlanamadı",
+      "accept-terms": "Kullanım şartlarını okudum ve kabul ediyorum",
+      "accept-privacy": "Gizlilik politikasını okudum ve kabul ediyorum",
+      "accept": "Kabul ediyorum",
+      "cancel": "İptal",
+      "consent-required": "Lütfen kullanım şartlarını ve gizlilik politikasını kabul edin",
+      "done-title": "Hoş geldiniz!",
+      "done-desc": "Üyeliğiniz başarıyla oluşturuldu ve giriş yaptınız.",
+      "done-continue": "Devam et",
+      "password-mismatch": "Parolalar uyuşmuyor",
+      "linked-accounts": "Bağlı hesaplar",
+      "linked-accounts-desc": "Bağladığınız hesaplarla parola girmeden giriş yapabilirsiniz.",
+      "no-links": "Henüz bağlı bir hesabınız yok.",
+      "linked-at": "Bağlandı",
+      "last-login": "Son giriş",
+      "unlink": "Bağlantıyı kaldır",
+      "unlink-confirm-title": "Bağlantıyı kaldır",
+      "unlink-confirm": "Bu hesapla artık giriş yapamayacaksınız. Bağlantıyı kaldırmak istediğinizden emin misiniz?",
+      "unlink-success": "Bağlantı kaldırıldı",
+      "link-success": "Hesap bağlandı",
+      "add-link": "Yeni bir hesap bağlayın:",
+      "google-continue": "Google ile devam et",
+      "google-ready": "Devam etmek için aşağıdaki Google butonuna tıklayın.",
+      "google-load-failed": "Google'a bağlanılamadı. Tarayıcı eklentileriniz engelliyor olabilir.",
+      "google-notice": "Google ile devam ettiğinizde Google'a bağlanılır; adınız, e-posta adresiniz ve profil fotoğrafınız bizimle paylaşılır."
     }
   },
   {
@@ -1257,6 +1309,17 @@
       "overlay.delete-after-archive-error": "Arşiv oluşturuldu ancak payment verileri silinemedi.",
       "overlay.archive-before-delete-error": "Silme öncesi arşiv oluşturulamadı. Hiçbir kayıt silinmedi.",
       "overlay.operation-error": "İşlem sırasında bir hata oluştu. Lütfen tekrar deneyin."
+    }
+  },
+  {
+    "prefix": "mona.sessions",
+    "stringMap": {
+      "title": "Oturumlar",
+      "logout-other-sessions": "Diğer cihazlardaki oturumları kapat",
+      "logout-all": "Tüm cihazlardan çıkış yap",
+      "logout-all-desc": "Bu cihaz dahil, hesabınızla giriş yapılmış tüm cihazlarda oturumu kapatır. Hesabınızın başkası tarafından kullanıldığından şüpheleniyorsanız parolanızı da değiştirin.",
+      "logout-all-confirm": "Tüm cihazlardaki oturumlarınız kapatılacak. Devam etmek istiyor musunuz?",
+      "logout-all-success": "Tüm cihazlardan çıkış yapıldı"
     }
   }
 ]

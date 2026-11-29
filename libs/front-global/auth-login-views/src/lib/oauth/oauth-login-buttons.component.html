@@ -1,0 +1,11 @@
+@if (googleClientId(); as clientId) {
+  <div class="oauth-login">
+    <div class="oauth-divider">
+      <span>{{ 'mona.oauth.or' | translate }}</span>
+    </div>
+    <lotus-web-google-sign-in-button
+      [clientId]="clientId"
+      (credential)="onCredential('google', $event)"
+    ></lotus-web-google-sign-in-button>
+  </div>
+}

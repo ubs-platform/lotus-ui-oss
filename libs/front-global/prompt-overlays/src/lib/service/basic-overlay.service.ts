@@ -203,10 +203,11 @@ export class BasicOverlayService {
     reform: Reform,
     header: TranslatorText,
     extraCheckError: () => TranslatorText | null = () => null,
-    beforeSubmit: (reform: Reform) => void | Promise<void> = () => undefined
+    beforeSubmit: (reform: Reform) => void | Promise<void> = () => undefined,
+    description?: TranslatorText
   ) {
     const dialog = this.webdialogHandler.open(ReformDialogComponent, {
-      data: { reform, extraCheckError, beforeSubmit },
+      data: { reform, extraCheckError, beforeSubmit, description },
       title: header,
       position: this.dialogPosition(),
       defaultOutValue: false,

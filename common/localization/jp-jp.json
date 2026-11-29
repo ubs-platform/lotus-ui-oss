@@ -417,7 +417,59 @@
   {
     "prefix": "users.errors",
     "stringMap": {
-      "fail-authentication": "ユーザーが見つからないか、パスワードが一致しません"
+      "fail-authentication": "ユーザーが見つからないか、パスワードが一致しません",
+      "exist-username": "このユーザー名は既に使用されています",
+      "exist-primary-mail": "このメールアドレスのアカウントは既に存在します",
+      "empty-data": "必須項目を入力してください",
+      "inactive-user": "アカウントが無効か停止されています",
+      "notfound-oauth-provider": "このログイン方法は利用できません",
+      "invalid-oauth-credential": "ログインを確認できませんでした。もう一度お試しください",
+      "unverified-oauth-email": "アカウントのメールアドレスが確認されていません",
+      "notfound-oauth-session": "ログインセッションの有効期限が切れました。もう一度ログインしてください",
+      "too-many-oauth-link-attempts": "パスワードの誤りが多すぎます。もう一度ログインしてください",
+      "already-linked-oauth-account": "このアカウントは別のユーザーに連携されています",
+      "notfound-oauth-link": "連携が見つかりません",
+      "last-login-method": "唯一のログイン方法は削除できません。先にパスワードを設定してください"
+    }
+  },
+  {
+    "prefix": "mona.oauth",
+    "stringMap": {
+      "or": "または",
+      "link-title": "アカウントを連携",
+      "link-desc": "このメールアドレスのアカウントは既にありますが、まだ連携されていません。連携するにはパスワードを入力してください。",
+      "unknown-error": "予期しないエラーが発生しました",
+      "loading": "読み込み中...",
+      "expired-title": "セッションの有効期限切れ",
+      "expired-desc": "登録を完了するには、もう一度ログインしてください。",
+      "register-title": "登録を完了",
+      "register-desc": "アカウントは次のメールアドレスで作成されます:",
+      "register-submit": "登録を完了",
+      "register-failed": "登録を完了できませんでした",
+      "accept-terms": "利用規約を読み、同意します",
+      "accept-privacy": "プライバシーポリシーを読み、同意します",
+      "accept": "同意する",
+      "cancel": "キャンセル",
+      "consent-required": "利用規約とプライバシーポリシーに同意してください",
+      "done-title": "ようこそ！",
+      "done-desc": "アカウントが作成され、ログインしました。",
+      "done-continue": "続ける",
+      "password-mismatch": "パスワードが一致しません",
+      "linked-accounts": "連携アカウント",
+      "linked-accounts-desc": "連携したアカウントではパスワードなしでログインできます。",
+      "no-links": "連携しているアカウントはまだありません。",
+      "linked-at": "連携日",
+      "last-login": "最終ログイン",
+      "unlink": "連携を解除",
+      "unlink-confirm-title": "連携を解除",
+      "unlink-confirm": "このアカウントではログインできなくなります。連携を解除してもよろしいですか？",
+      "unlink-success": "連携を解除しました",
+      "link-success": "アカウントを連携しました",
+      "add-link": "新しいアカウントを連携:",
+      "google-continue": "Googleで続行",
+      "google-ready": "続行するには、下のGoogleボタンをクリックしてください。",
+      "google-load-failed": "Googleに接続できませんでした。ブラウザの拡張機能がブロックしている可能性があります。",
+      "google-notice": "Googleで続行すると、Googleに接続され、お名前、メールアドレス、プロフィール写真が当サービスと共有されます。"
     }
   },
   {
@@ -1262,6 +1314,17 @@
     "prefix": "admin.general",
     "stringMap": {
       "need-admin": "You need to log in as an administrator to use the central. You can log in using the button in the upper right."
+    }
+  },
+  {
+    "prefix": "mona.sessions",
+    "stringMap": {
+      "title": "セッション",
+      "logout-other-sessions": "他のデバイスからログアウトする",
+      "logout-all": "すべてのデバイスからログアウト",
+      "logout-all-desc": "このデバイスを含め、アカウントにログインしているすべてのデバイスのセッションを終了します。第三者による利用が疑われる場合は、パスワードも変更してください。",
+      "logout-all-confirm": "すべてのデバイスからログアウトします。続行しますか？",
+      "logout-all-success": "すべてのデバイスからログアウトしました"
     }
   }
 ]

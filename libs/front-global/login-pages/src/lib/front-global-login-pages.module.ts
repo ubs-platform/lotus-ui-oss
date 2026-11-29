@@ -8,6 +8,8 @@ import { MinkyReformNgxPrimeModule } from '@lotus/front-global/minky/reform-ngx-
 import { UbsTranslatorNgxModule } from '@lotus/extra/ubs-translator-ngx';
 import { LoginPageComponent } from './login-page/login-page.component';
 import { FrontGlobalMessageModule } from '@lotus/front-global/message';
+import { ToggleComponent } from '@lotus/front-global/input/toggle';
+import { OAuthRegistrationPageComponent } from './oauth-registration-page/oauth-registration-page.component';
 
 @NgModule({
   imports: [
@@ -19,7 +21,8 @@ import { FrontGlobalMessageModule } from '@lotus/front-global/message';
     UbsTranslatorNgxModule,
     FrontGlobalAuthLoginViewsModule,
     FrontGlobalMessageModule,
+    ToggleComponent,
   ],
-  declarations: [LoginPageComponent],
+  declarations: [LoginPageComponent, OAuthRegistrationPageComponent],
 })
 export class FrontGlobalLoginPagesModule {}

@@ -2,7 +2,7 @@ import { xdrawNotifier } from "../notifications/xdraw-notifier";
 import { ColorUtils } from "../utils/color-utils";
 import type { ContentBufferDelta, XDrawCanvasCamera, XDrawData, XDrawDrawElement, XDrawFillElement, XDrawFillMask, InteractionMode, CanvasBackgroundPatternOptions, XDrawTextElement, XDrawShapeElement } from "../model/xdraw-data";
 import { CanvasElementPainter } from "./canvas-element-painter";
-import type { ContentBufferBackend, ContentBufferFrame } from "./content-buffer-backend";
+import type { ContentBufferBackend } from "./content-buffer-backend";
 import { ContentBufferRenderer, type ContentBufferInfo, type ContentBufferRendererOptions } from "./content-buffer-renderer";
 import { FallbackContentBufferBackend } from "./fallback-content-buffer-backend";
 import { FillMaskRenderer } from "./fill-mask-renderer";
@@ -55,8 +55,6 @@ export class ProjectDataRasterizer {
     private activeShapeElement: XDrawShapeElement | null = null;
     private activeShapeLayerOpacity = 1;
     private unsubscribeContentBuffer: () => void;
-    oldyFrame?: ContentBufferFrame;
-    invalidatedBitmapFrames: ContentBufferFrame[] = [];
 
     constructor() {
         this.unsubscribeContentBuffer = this.contentBufferBackend.onBufferReady(() => this.requestRender());
@@ -348,7 +346,7 @@ export class ProjectDataRasterizer {
         if (performance.now() >= this.zoomSettleUntil) {
             return false;
         }
-        const frame = this.contentBufferBackend.getCurrentFrame() ?? this.oldyFrame;
+        const frame = this.contentBufferBackend.getCurrentFrame();
         if (!frame?.buffer) {
             return false;
         }
@@ -545,8 +543,6 @@ export class ProjectDataRasterizer {
             });
         }
         const { x: camX, y: camY, scale } = this.cam;
-        let contentFrame: ContentBufferFrame | undefined;
-        let contentFramePainted = false;
         const showScreenFunc = () => {
             this.renderScheduled = false;
             this.startContext2d(context);
@@ -554,12 +550,10 @@ export class ProjectDataRasterizer {
             context.clearRect(0, 0, canvas.width, canvas.height);
 
 
-            contentFrame = this.contentBufferBackend.getCurrentFrame();
-            if (contentFrame == null) {
-                contentFrame = this.oldyFrame;
-            }
-
-            if (contentFrame && contentFrame.buffer) { // contentFrame?.dataRevision === this.dataRevision
+            // Backend, yeni buffer hazir olana kadar son gecerli kareyi dondurur (stale olsa bile);
+            // bu sayede invalidate sonrasi ekran bir kare bos kalip yeniden cizilmez.
+            const contentFrame = this.contentBufferBackend.getCurrentFrame();
+            if (contentFrame && contentFrame.buffer) {
                 const { source, buffer } = contentFrame;
                 const scaleRatio = scale / buffer.scale;
                 context.setTransform(1, 0, 0, 1, 0, 0);
@@ -571,7 +565,6 @@ export class ProjectDataRasterizer {
                         buffer.width * scaleRatio,
                         buffer.height * scaleRatio,
                     );
-                    contentFramePainted = true;
 
                 } catch (error: unknown) {
                     console.error("Content frame cizilirken hata olustu.", error);
@@ -625,24 +618,6 @@ export class ProjectDataRasterizer {
             }
         }
         AnimationScheduler.singleton.add(showScreenFunc);
-        // Post operasyon, eski frameleri invalidatedBitmapFrames listesine ekle ve kapat.
-        if (contentFrame && !contentFramePainted) {
-            if (this.oldyFrame != contentFrame) {
-                const invaliadatedFrame = this.oldyFrame;
-                if (invaliadatedFrame) {
-                    this.invalidatedBitmapFrames.push(invaliadatedFrame);
-                }
-                this.oldyFrame = contentFrame;
-            }
-            return;
-        }
-        this.invalidatedBitmapFrames.forEach(frame => {
-            if (frame.source instanceof ImageBitmap) {
-                frame.source.close();
-            }
-        });
-        this.invalidatedBitmapFrames = [];
-        // requestAnimationFrame(showScreenFunc);
     }
 
     private throttledRender() {

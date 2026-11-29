@@ -33,10 +33,10 @@ import {
   TeamSelectionDialogData,
   TeamSelectionResult,
 } from '@lotus/front-global/team-selection-dialog';
-
+import { OnpageHeaderComponent } from '@lotus/front-global/dynamic-headers';
 @Component({
   selector: 'lib-reform-data-edit',
-  imports: [CommonModule, FormsModule, MinkyReformNgxPrimeModule, FrontGlobalButtonModule],
+  imports: [CommonModule, FormsModule, MinkyReformNgxPrimeModule, FrontGlobalButtonModule, OnpageHeaderComponent],
   templateUrl: './reform-data-edit.component.html',
   styleUrls: ['./reform-data-edit.component.css'],
 })
@@ -44,7 +44,8 @@ export class ReformDataEditComponent {
 
   saveButtonPosition = input<'top-right' | 'bottom' | 'hidden'>('top-right');
   formInstruction = input<FormEditInstruction>();
-
+  title = input<string | null | undefined>('');
+  upperTitle = input<string | null | undefined>('Yayıncı düzenleme');
   private observableConditions = signal(
     new Map<Observable<boolean>, boolean>()
   );

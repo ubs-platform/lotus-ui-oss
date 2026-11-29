@@ -6,10 +6,19 @@
   position: absolute;
 }
 
-// svg {
-//   width: 100%;
-// }
 .canvas-parent {
+  ::ng-deep canvas.draw-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block;
+    outline: none;
+  }
+
+  ::ng-deep canvas.preview-layer {
+    pointer-events: none;
+  }
+
   // width: 100%;
   // height: 100%;
   top: 0;

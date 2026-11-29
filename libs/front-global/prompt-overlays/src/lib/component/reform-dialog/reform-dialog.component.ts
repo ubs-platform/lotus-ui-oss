@@ -13,6 +13,8 @@ export interface ReformDialogData {
   reform: Reform;
   extraCheckError: () => TranslatorText | null;
   beforeSubmit?: (reform: Reform) => void | Promise<void>;
+  /** Optional explanation shown above the form. */
+  description?: TranslatorText;
 }
 
 @Component({

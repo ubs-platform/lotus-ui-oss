@@ -574,6 +574,7 @@ export class XDrawDataHolder {
                 currentSnapshotAfterRemoval = undefined as any;
             },
             finally: () => {
+
                 this.rasterizer.invalidateContentBuffer();
                 this.rasterizer.setProjectData(this.xdrawData);
             }

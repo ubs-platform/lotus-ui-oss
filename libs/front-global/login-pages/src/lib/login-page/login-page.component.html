@@ -19,6 +19,7 @@
         }
         <h1>{{ 'mona.login' | translate }}</h1>
         <lotus-web-login-dialog
+          [redirectTo]="redirectTo"
           (loginSuccess)="successLogin()"
         ></lotus-web-login-dialog>
       </div>

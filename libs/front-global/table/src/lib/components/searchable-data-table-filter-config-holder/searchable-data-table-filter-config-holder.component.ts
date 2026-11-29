@@ -2,7 +2,7 @@ import { Component, input } from '@angular/core';
 import { SearchableDataTableComponent } from '../searchable-data-table/searchable-data-table.component';
 
 @Component({
-  selector: 'lotus-web-searchable-data-table-filter-config-holder',
+  selector: 'lotus-web-searchable-data-table-filter-config-holder, table-filter-config-holder',
   standalone: false,
   templateUrl: './searchable-data-table-filter-config-holder.component.html',
   styleUrl: './searchable-data-table-filter-config-holder.component.scss',

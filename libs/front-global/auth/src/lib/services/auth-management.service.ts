@@ -46,11 +46,14 @@ export class AuthManagementService {
 
   login(a: UserAuth, rememberMe = true) {
     return this.authService.authenticate(a).pipe(
-      switchMap((b) => {
-        this.saveToken(b.token!, rememberMe);
-        return this.checkUser();
-      })
+      switchMap((b) => this.loginWithToken(b.token!, rememberMe))
     );
+  }
+
+  /** Completes a login whose token came from another flow, such as OAuth. */
+  loginWithToken(token: string, rememberMe = true) {
+    this.saveToken(token, rememberMe);
+    return this.checkUser();
   }
 
   saveToken(token: string, rememberMe = true) {
@@ -58,6 +61,14 @@ export class AuthManagementService {
     const otherStorage = rememberMe ? sessionStorage : localStorage;
     storage.setItem(TOKEN_FIELD, token);
     otherStorage.removeItem(TOKEN_FIELD);
+  }
+
+  /**
+   * Swaps in a token reissued by the backend (after other sessions were
+   * revoked), keeping the storage the current token was saved in.
+   */
+  replaceToken(token: string) {
+    this.saveToken(token, localStorage.getItem(TOKEN_FIELD) != null);
   }
 
   getToken() {
@@ -116,6 +127,17 @@ export class AuthManagementService {
     return this.authService.logout().pipe(
       map(() => {
         // location.reload();
+        this.removeToken();
+        this._user.next(null);
+        return true;
+      })
+    );
+  }
+
+  /** Signs out on every device, this one included. */
+  logoutAllSessions() {
+    return this.authService.logoutAll().pipe(
+      map(() => {
         this.removeToken();
         this._user.next(null);
         return true;

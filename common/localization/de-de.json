@@ -425,7 +425,59 @@
   {
     "prefix": "users.errors",
     "stringMap": {
-      "fail-authentication": "Benutzer nicht gefunden oder Passwort stimmt nicht überein"
+      "fail-authentication": "Benutzer nicht gefunden oder Passwort stimmt nicht überein",
+      "exist-username": "Dieser Benutzername ist bereits vergeben",
+      "exist-primary-mail": "Mit dieser E-Mail-Adresse existiert bereits ein Konto",
+      "empty-data": "Bitte füllen Sie die Pflichtfelder aus",
+      "inactive-user": "Ihr Konto ist inaktiv oder gesperrt",
+      "notfound-oauth-provider": "Diese Anmeldemethode ist nicht verfügbar",
+      "invalid-oauth-credential": "Die Anmeldung konnte nicht bestätigt werden, bitte versuchen Sie es erneut",
+      "unverified-oauth-email": "Die E-Mail-Adresse Ihres Kontos ist nicht bestätigt",
+      "notfound-oauth-session": "Die Anmeldesitzung ist abgelaufen, bitte melden Sie sich erneut an",
+      "too-many-oauth-link-attempts": "Zu viele falsche Passwörter, bitte melden Sie sich erneut an",
+      "already-linked-oauth-account": "Dieses Konto ist mit einem anderen Benutzer verknüpft",
+      "notfound-oauth-link": "Verknüpfung nicht gefunden",
+      "last-login-method": "Sie können Ihre einzige Anmeldemethode nicht entfernen; legen Sie zuerst ein Passwort fest"
+    }
+  },
+  {
+    "prefix": "mona.oauth",
+    "stringMap": {
+      "or": "oder",
+      "link-title": "Konto verknüpfen",
+      "link-desc": "Sie haben bereits ein Konto mit dieser E-Mail-Adresse, es ist aber noch nicht verknüpft. Geben Sie Ihr Passwort ein, um es zu verknüpfen.",
+      "unknown-error": "Ein unerwarteter Fehler ist aufgetreten",
+      "loading": "Wird geladen...",
+      "expired-title": "Sitzung abgelaufen",
+      "expired-desc": "Bitte melden Sie sich erneut an, um die Registrierung abzuschließen.",
+      "register-title": "Registrierung abschließen",
+      "register-desc": "Ihr Konto wird mit dieser E-Mail-Adresse erstellt:",
+      "register-submit": "Registrierung abschließen",
+      "register-failed": "Registrierung konnte nicht abgeschlossen werden",
+      "accept-terms": "Ich habe die Nutzungsbedingungen gelesen und akzeptiere sie",
+      "accept-privacy": "Ich habe die Datenschutzerklärung gelesen und akzeptiere sie",
+      "accept": "Ich akzeptiere",
+      "cancel": "Abbrechen",
+      "consent-required": "Bitte akzeptieren Sie die Nutzungsbedingungen und die Datenschutzerklärung",
+      "done-title": "Willkommen!",
+      "done-desc": "Ihr Konto wurde erstellt und Sie sind jetzt angemeldet.",
+      "done-continue": "Weiter",
+      "password-mismatch": "Die Passwörter stimmen nicht überein",
+      "linked-accounts": "Verknüpfte Konten",
+      "linked-accounts-desc": "Mit verknüpften Konten können Sie sich ohne Passwort anmelden.",
+      "no-links": "Sie haben noch keine verknüpften Konten.",
+      "linked-at": "Verknüpft",
+      "last-login": "Letzte Anmeldung",
+      "unlink": "Verknüpfung entfernen",
+      "unlink-confirm-title": "Verknüpfung entfernen",
+      "unlink-confirm": "Sie können sich mit diesem Konto nicht mehr anmelden. Möchten Sie die Verknüpfung wirklich entfernen?",
+      "unlink-success": "Verknüpfung entfernt",
+      "link-success": "Konto verknüpft",
+      "add-link": "Neues Konto verknüpfen:",
+      "google-continue": "Mit Google fortfahren",
+      "google-ready": "Klicken Sie unten auf die Google-Schaltfläche, um fortzufahren.",
+      "google-load-failed": "Verbindung zu Google nicht möglich. Möglicherweise blockiert eine Browsererweiterung sie.",
+      "google-notice": "Wenn Sie mit Google fortfahren, wird eine Verbindung zu Google hergestellt und Ihr Name, Ihre E-Mail-Adresse und Ihr Profilfoto werden mit uns geteilt."
     }
   },
   {
@@ -1270,6 +1322,17 @@
       "overlay.delete-after-archive-error": "Das Archiv wurde erstellt, aber die Zahlungsdaten konnten nicht gelöscht werden.",
       "overlay.archive-before-delete-error": "Vor dem Löschen konnte kein Archiv erstellt werden. Es wurden keine Datensätze gelöscht.",
       "overlay.operation-error": "Bei der Verarbeitung ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut."
+    }
+  },
+  {
+    "prefix": "mona.sessions",
+    "stringMap": {
+      "title": "Sitzungen",
+      "logout-other-sessions": "Auf anderen Geräten abmelden",
+      "logout-all": "Auf allen Geräten abmelden",
+      "logout-all-desc": "Beendet die Sitzung auf allen Geräten, die mit Ihrem Konto angemeldet sind, einschließlich dieses Geräts. Wenn Sie vermuten, dass jemand anderes Ihr Konto nutzt, ändern Sie auch Ihr Passwort.",
+      "logout-all-confirm": "Sie werden auf allen Geräten abgemeldet. Möchten Sie fortfahren?",
+      "logout-all-success": "Auf allen Geräten abgemeldet"
     }
   }
 ]

@@ -1,4 +1,4 @@
-import { Component, EventEmitter, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { UserAuth } from '@ubs-platform/users-common';
 import { AuthManagementService } from '@lotus/front-global/auth';
 import { BasicOverlayService } from '@lotus/front-global/prompt-overlays';
@@ -48,6 +48,8 @@ class LoginObject implements UserAuth {
 export class LoginDialogComponent implements OnInit {
   reform: Reform<LoginObject>;
   @Output() loginSuccess = new EventEmitter<boolean>();
+  /** Where an OAuth sign-up continues after the registration page. */
+  @Input() redirectTo = '/';
   loading: Observable<LoadingIndicatorState>;
   constructor(
     private authManager: AuthManagementService,
@@ -64,6 +66,10 @@ export class LoginDialogComponent implements OnInit {
   }
 
   ngOnInit(): void {}
+
+  get rememberMe(): boolean {
+    return this.reform.value.check === true;
+  }
 
   submit() {
     if (this.reform?.allValidationErrors().length) {

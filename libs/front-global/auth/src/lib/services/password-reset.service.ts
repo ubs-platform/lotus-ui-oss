@@ -7,7 +7,6 @@ import {
   UserGeneralInfoDTO,
 } from '@ubs-platform/users-common';
 import { environment } from '@lotus-web/environment';
-import { PasswordChangeForm } from 'libs/front-global/account-setting-pages/src/lib/forms/password-change.form';
 import { map, Observable } from 'rxjs';
 
 @Injectable({

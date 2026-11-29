@@ -1,9 +1,8 @@
 import { Component } from '@angular/core';
 import { Reform } from '@lotus/front-global/minky/core';
 import { PasswordChangeForm } from '../../../forms/password-change.form';
-import { AuthService, UserService } from '@lotus/front-global/auth';
+import { AuthManagementService, UserService } from '@lotus/front-global/auth';
 import { BasicOverlayService } from '@lotus/front-global/prompt-overlays';
-import { EmailForm } from '../../../forms/email.form';
 
 @Component({
   selector: 'lotus-web-change-password',
@@ -15,20 +14,21 @@ export class ChangePasswordComponent {
   reform!: Reform<PasswordChangeForm>;
 
   constructor(
-    private authService: AuthService,
+    private authManagement: AuthManagementService,
     private userService: UserService,
-    private basicOverlay: BasicOverlayService,
-    private dialogService: BasicOverlayService
+    private basicOverlay: BasicOverlayService
   ) {
     this.initReform();
   }
 
   private initReform() {
-    this.reform = new Reform(PasswordChangeForm, {
+    const initial: PasswordChangeForm = {
       newPassword: '',
       newPasswordRepeat: '',
       currentPassword: '',
-    });
+      logoutOtherSessions: true,
+    };
+    this.reform = new Reform(PasswordChangeForm, initial);
   }
 
   sendRequest() {
@@ -49,6 +49,9 @@ export class ChangePasswordComponent {
     } else {
       this.userService.changePassword(this.reform.value).subscribe(
         (a) => {
+          if (a?.token) {
+            this.authManagement.replaceToken(a.token);
+          }
           this.initReform();
           this.basicOverlay.alert(
             'Parolanız başarıyla değiştirildi',

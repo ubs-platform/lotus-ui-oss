@@ -47,9 +47,12 @@ export class UserService {
     currentPassword: string;
     newPassword: string;
     newPasswordRepeat: string;
+    logoutOtherSessions?: boolean;
   }) {
-    return this.http
-      .put(`${this.RESOURCE_URL}/current/password`, value)
-      .pipe(map((a) => a as UserDTO));
+    // Carries a replacement token when other sessions were revoked.
+    return this.http.put<{ token?: string } | null>(
+      `${this.RESOURCE_URL}/current/password`,
+      value
+    );
   }
 }

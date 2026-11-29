@@ -421,7 +421,59 @@
   {
     "prefix": "users.errors",
     "stringMap": {
-      "fail-authentication": "User is not found or password does not match"
+      "fail-authentication": "User is not found or password does not match",
+      "exist-username": "This username is already taken",
+      "exist-primary-mail": "An account with this e-mail address already exists",
+      "empty-data": "Please fill in the required fields",
+      "inactive-user": "Your account is inactive or suspended",
+      "notfound-oauth-provider": "This sign-in method is not available",
+      "invalid-oauth-credential": "Sign-in could not be verified, please try again",
+      "unverified-oauth-email": "Your account's e-mail address is not verified",
+      "notfound-oauth-session": "The sign-in session expired, please sign in again",
+      "too-many-oauth-link-attempts": "Too many wrong passwords, please sign in again",
+      "already-linked-oauth-account": "This account is linked to another user",
+      "notfound-oauth-link": "Link not found",
+      "last-login-method": "You cannot remove your only sign-in method; set a password first"
+    }
+  },
+  {
+    "prefix": "mona.oauth",
+    "stringMap": {
+      "or": "or",
+      "link-title": "Link your account",
+      "link-desc": "You already have an account with this e-mail address, but it is not linked yet. Enter your password to link it.",
+      "unknown-error": "An unexpected error occurred",
+      "loading": "Loading...",
+      "expired-title": "Session expired",
+      "expired-desc": "Please sign in again to complete your registration.",
+      "register-title": "Complete registration",
+      "register-desc": "Your account will be created with this e-mail address:",
+      "register-submit": "Complete registration",
+      "register-failed": "Registration could not be completed",
+      "accept-terms": "I have read and accept the terms of use",
+      "accept-privacy": "I have read and accept the privacy policy",
+      "accept": "I accept",
+      "cancel": "Cancel",
+      "consent-required": "Please accept the terms of use and the privacy policy",
+      "done-title": "Welcome!",
+      "done-desc": "Your account has been created and you are now signed in.",
+      "done-continue": "Continue",
+      "password-mismatch": "Passwords do not match",
+      "linked-accounts": "Linked accounts",
+      "linked-accounts-desc": "You can sign in with your linked accounts without a password.",
+      "no-links": "You have no linked accounts yet.",
+      "linked-at": "Linked",
+      "last-login": "Last sign-in",
+      "unlink": "Unlink",
+      "unlink-confirm-title": "Unlink account",
+      "unlink-confirm": "You will no longer be able to sign in with this account. Are you sure you want to unlink it?",
+      "unlink-success": "Account unlinked",
+      "link-success": "Account linked",
+      "add-link": "Link a new account:",
+      "google-continue": "Continue with Google",
+      "google-ready": "Click the Google button below to continue.",
+      "google-load-failed": "Could not connect to Google. A browser extension may be blocking it.",
+      "google-notice": "Continuing with Google connects you to Google and shares your name, e-mail address and profile photo with us."
     }
   },
   {
@@ -1265,6 +1317,17 @@
     "prefix": "admin.general",
     "stringMap": {
       "need-admin": "You need to log in as an administrator to use the central. You can log in using the button in the upper right."
+    }
+  },
+  {
+    "prefix": "mona.sessions",
+    "stringMap": {
+      "title": "Sessions",
+      "logout-other-sessions": "Sign out of other devices",
+      "logout-all": "Sign out of all devices",
+      "logout-all-desc": "Ends the session on every device signed in to your account, this one included. If you suspect someone else is using your account, change your password too.",
+      "logout-all-confirm": "You will be signed out on all devices. Do you want to continue?",
+      "logout-all-success": "Signed out of all devices"
     }
   }
 ]

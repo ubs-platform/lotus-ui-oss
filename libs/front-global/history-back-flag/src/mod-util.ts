@@ -1,7 +1,7 @@
 import { ReplaySubject, Subject } from 'rxjs';
 
 export const WebDialogUtils = {
-  infoAlertForBackIssue: () => {},
+  infoAlertForBackIssue: () => { },
 };
 
 export const calculateIsMobile = (): boolean => {
@@ -44,7 +44,14 @@ const activeStates: {
 } = {};
 
 let latestFlag = 0;
-let latestIndex = window.history?.state?.index || 0;
+/**
+ * History girdilerine yazılan `index` değerleri. `nextIndex` yalnızca artar
+ * (sıradaki girdiye verilecek değer), `currentIndex` ise şu an bulunulan
+ * girdinin değeridir. Popstate'in yönü ikisinin karşılaştırmasından çıkar.
+ */
+const initialIndex: number | undefined = window.history?.state?.index;
+let nextIndex = initialIndex != null ? initialIndex + 1 : 0;
+let currentIndex = initialIndex ?? -1;
 
 function completeState(state: any, value?: any) {
   const act = activeStates[state];
@@ -63,12 +70,15 @@ function completeState(state: any, value?: any) {
 }
 
 export const insertIndexForUrlNavigation = () => {
-  if (window.history.state.index == null) {
+  const index = window.history.state?.index;
+  if (index == null) {
+    currentIndex = nextIndex++;
     window.history.replaceState(
-      { ...window.history.state, index: latestIndex },
+      { ...window.history.state, index: currentIndex },
       '31'
     );
-    latestIndex++;
+  } else {
+    currentIndex = index;
   }
 };
 
@@ -132,6 +142,42 @@ const CONSUME_FALLBACK_MS = 1000;
 let consumePending: ReturnType<typeof setTimeout> | null = null;
 const settleWaiters: Array<() => void> = [];
 
+/**
+ * Bayat dialog girdisinin (dialogOpen ama dialogu kapanmış) üzerinden atlama.
+ * Kullanıcı böyle bir girdiye geldiğinde aynı yönde ilerlemeye devam edilir;
+ * yön ilk adımda belirlenir ve geçerli bir girdiye inene kadar korunur.
+ */
+type AccelerationDirection = 'BACK' | 'FORWARD';
+/** back()/forward() popstate üretmezse (yığının ucu) beklenecek süre. */
+const ACCELERATION_FALLBACK_MS = 500;
+let acceleration: AccelerationDirection | null = null;
+let accelerationTimer: ReturnType<typeof setTimeout> | undefined;
+
+function stopAcceleration() {
+  acceleration = null;
+  clearTimeout(accelerationTimer);
+  accelerationTimer = undefined;
+}
+
+function accelerate(direction: AccelerationDirection) {
+  stopAcceleration();
+  acceleration = direction;
+  accelerationTimer = setTimeout(() => {
+    const stuck = acceleration;
+    stopAcceleration();
+    // İleride girdi yoksa forward() hiçbir şey yapmaz; bayat girdide kalmamak
+    // için geri dönülür. Geride girdi yoksa yapılacak bir şey kalmaz.
+    if (stuck === 'FORWARD') {
+      accelerate('BACK');
+    }
+  }, ACCELERATION_FALLBACK_MS);
+  if (direction === 'BACK') {
+    window.history.back();
+  } else {
+    window.history.forward();
+  }
+}
+
 function finishConsume() {
   if (consumePending == null) {
     return;
@@ -173,35 +219,36 @@ export const runWhenDialogHistorySettled = (fn: () => void) => {
 };
 
 window.addEventListener('popstate', (e: PopStateEvent) => {
+  const state = e.state;
+  const previousIndex = currentIndex;
+  const index: number | undefined = state?.['index'];
+  if (index != null) {
+    currentIndex = index;
+  }
+  // Her popstate bekleyen hızlanmayı tüketir; devam gerekiyorsa aşağıda yeniden başlar.
+  const pendingAcceleration = acceleration;
+  stopAcceleration();
+
   if (consumePending != null) {
     (e as unknown as Record<string, unknown>)[CONSUMED_POPSTATE_MARK] = true;
     finishConsume();
     return;
   }
 
-  const currentFlagState = e.state?.['modalCloseFlag'];
+  const flag = state?.['modalCloseFlag'];
+  if (!flag) {
+    return;
+  }
+  const act = activeStates[flag];
+  const active = act != null && !act.completed;
 
-  if (currentFlagState) {
-    const act = activeStates[currentFlagState];
-    if (act != null && !act.completed && e.state['closeDialog']) {
-      completeState(currentFlagState);
-    } else if (window.history.state.dialogOpen) {
-      const index = window.history.state['index'];
-
-      if (index > latestIndex) {
-        // latestIndex = index;
-
-        console.info('Acceleration forward');
-        history.forward();
-        latestIndex = index + 1;
-      } else if (index < latestIndex) {
-        // latestIndex = index;
-
-        console.info('Acceleration back');
-        history.back();
-        latestIndex = index - 1;
-      }
-    }
+  if (active && state['closeDialog']) {
+    completeState(flag);
+  } else if (state['dialogOpen'] === true && !active) {
+    const direction =
+      pendingAcceleration ??
+      (index != null && index < previousIndex ? 'BACK' : 'FORWARD');
+    accelerate(direction);
   }
 });
 
@@ -235,22 +282,20 @@ export const generateMobileOptimizedDialogHideController = <VALUE = any>(
         ...existState,
         modalCloseFlag: newState,
         closeDialog: true,
-        index: latestIndex,
+        index: nextIndex++,
       },
       '31'
     );
-    latestIndex++;
+    currentIndex = nextIndex++;
     window.history.pushState(
       {
         ...existState,
-        index: latestIndex,
+        index: currentIndex,
         dialogOpen: true,
         modalCloseFlag: newState,
       },
       '31'
     );
-    latestIndex++;
-    // latestIndex++;
 
     activeStates[newState] = {
       defaultValue,

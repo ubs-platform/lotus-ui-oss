@@ -18,8 +18,10 @@ import {
   FrontGlobalCircularTimerModule,
 } from '@lotus/front-global/circular-timer';
 import { ChangePasswordComponent } from './components/security-settings/change-password/change-password.component';
+import { LinkedAccountsComponent } from './components/security-settings/linked-accounts/linked-accounts.component';
 import { PredefinedDataManager } from '@lotus/front-global/predefined-data';
 import { UbsTranslatorNgxModule } from '@lotus/extra/ubs-translator-ngx';
+import { GoogleSignInButtonComponent } from '@lotus/front-global/auth-login-views';
 @NgModule({
   imports: [
     CommonModule,
@@ -32,6 +34,7 @@ import { UbsTranslatorNgxModule } from '@lotus/extra/ubs-translator-ngx';
     FrontGlobalImagesModule,
     FrontGlobalCircularTimerModule,
     UbsTranslatorNgxModule,
+    GoogleSignInButtonComponent,
   ],
   declarations: [
     MainViewComponent,
@@ -41,6 +44,7 @@ import { UbsTranslatorNgxModule } from '@lotus/extra/ubs-translator-ngx';
     EmailChangeStepOneComponent,
     EmailChangeStepTwoComponent,
     ChangePasswordComponent,
+    LinkedAccountsComponent,
   ],
   exports: [
     MainViewComponent,

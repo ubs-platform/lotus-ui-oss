@@ -1,0 +1,33 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--inline-spacing, 0.5rem);
+}
+
+.google-sign-in-host {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  max-width: 400px;
+  align-self: center;
+}
+
+.google-sign-in-hint,
+.google-sign-in-notice,
+.google-sign-in-error {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.google-sign-in-hint,
+.google-sign-in-notice {
+  color: var(--text-color-secondary);
+}
+
+.google-sign-in-hint {
+  text-align: center;
+}
+
+.google-sign-in-error {
+  color: var(--primary-color);
+}

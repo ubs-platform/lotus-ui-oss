@@ -19,7 +19,6 @@ export class ContentReportService {
    * Emits true when the report was sent, false when the dialog was cancelled.
    */
   report(request: ContentReportRequest): Observable<boolean> {
-    debugger;
     const reform = new Reform<FlagForm>(FlagForm, new FlagForm(), {
       parameters: {
         reasons: request.reasons ?? DEFAULT_REASONS[request.entityType],

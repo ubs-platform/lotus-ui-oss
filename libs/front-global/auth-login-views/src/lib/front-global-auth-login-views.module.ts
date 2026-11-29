@@ -5,6 +5,8 @@ import { MinkyReformNgxPrimeModule } from '@lotus/front-global/minky/reform-ngx-
 import { FrontGlobalButtonModule } from '@lotus/front-global/button';
 import { UbsTranslatorNgxModule } from '@lotus/extra/ubs-translator-ngx';
 import { RouterModule } from '@angular/router';
+import { OAuthLoginButtonsComponent } from './oauth/oauth-login-buttons.component';
+import { GoogleSignInButtonComponent } from './oauth/google-sign-in-button.component';
 
 @NgModule({
   imports: [
@@ -13,9 +15,14 @@ import { RouterModule } from '@angular/router';
     FrontGlobalButtonModule,
     UbsTranslatorNgxModule,
     RouterModule,
+    GoogleSignInButtonComponent,
   ],
-  declarations: [LoginDialogComponent],
-  exports: [LoginDialogComponent],
+  declarations: [LoginDialogComponent, OAuthLoginButtonsComponent],
+  exports: [
+    LoginDialogComponent,
+    OAuthLoginButtonsComponent,
+    GoogleSignInButtonComponent,
+  ],
   providers: [],
 })
 export class FrontGlobalAuthLoginViewsModule {}

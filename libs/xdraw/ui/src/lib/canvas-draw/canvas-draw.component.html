@@ -1,5 +1,5 @@
 <div class="xdraw-page">
-  <!-- @if (showSelectionActions()) {
+  @if (showSelectionActions()) {
     <div class="xdraw-floating-menu xdraw-selection-actions flex gap-2">
       <block-button buttonClass="primary" stringContent="xdraw.copy"
         iconClass="material-symbols-outlined" iconContent="content_copy"
@@ -8,7 +8,7 @@
         iconClass="material-symbols-outlined" iconContent="content_cut"
         (click)="cutSelection()"></block-button>
     </div>
-  } -->
+  }
 
   @if (showPasteMenu()) {
     <div class="xdraw-floating-menu xdraw-paste-menu" [style.left.px]="pasteMenuX()" [style.top.px]="pasteMenuY()">
@@ -36,7 +36,6 @@
 
   <div
     class="xdraw-controls xdraw-sidebar-host"
-    [class.xdraw-controls-dimmed]="menusDimmed()"
     (pointerdown)="revealControls()"
     (pointerenter)="revealControls()"
   >
@@ -54,6 +53,7 @@
         (redo)="redo()"
         (generateNew)="generateNew()"
         (flushAutosave)="flushAutosave()"
+        [dimmed]="menusDimmed()"
       />
     </div>
   </div>

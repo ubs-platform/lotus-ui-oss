@@ -1,4 +1,5 @@
 import { FeederItem } from '@lotus/front-global/minky/core';
+import { Capability, EOGUserEntityCapabilityDTO } from '@ubs-platform/users-common';
 import {
   ENTITY_GROUP_POSTRAL,
   ENTITY_NAME_POSTRAL_ACCOUNT,
@@ -23,6 +24,18 @@ export interface EntityCapabilityGroupConfig {
 
 /** Route `data` key apps use to provide `EntityCapabilityGroupConfig[]`. */
 export const ENTITY_CAPABILITY_GROUPS_DATA_KEY = 'entityCapabilityGroups';
+
+/**
+ * Route `data` key apps use to provide the entity capabilities a team's
+ * creator receives (`EOGUserEntityCapabilityDTO[]`).
+ */
+export const INITIAL_TEAM_ENTITY_CAPABILITIES_DATA_KEY = 'initialTeamEntityCapabilities';
+
+/** Used when a route doesn't provide `initialTeamEntityCapabilities` data. */
+export const DEFAULT_INITIAL_TEAM_ENTITY_CAPABILITIES: EOGUserEntityCapabilityDTO[] = [
+  { entityGroup: 'LOTUS_QB', entityName: 'QUESTION_BOOK', capabilities: [Capability.OWNER] },
+  { entityGroup: ENTITY_GROUP_POSTRAL, entityName: ENTITY_NAME_POSTRAL_ACCOUNT, capabilities: [Capability.OWNER] },
+];
 
 /** Used when a route doesn't provide `entityCapabilityGroups` data. */
 export const DEFAULT_ENTITY_CAPABILITY_GROUPS: EntityCapabilityGroupConfig[] = [

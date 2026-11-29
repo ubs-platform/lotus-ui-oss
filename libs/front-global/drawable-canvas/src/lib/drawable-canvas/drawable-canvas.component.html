@@ -119,10 +119,10 @@ title="Renk seç"
 iconContent="ink_eraser" [buttonClass]="drawMode() === 'ERASER' ? 'primary' : ''"></block-button>
 <div class="seperator"></div>
 <block-button [cover]="false" [hasContent]="false" iconClass="material-symbols-outlined" iconContent="undo"
-  [disabled]="!(undoRedoHelper.canUndo | async)!" (click)="undoRedoHelper.undo()">
+  [disabled]="!canUndo()" (click)="undo()">
 </block-button>
 <block-button [cover]="false" [hasContent]="false" iconClass="material-symbols-outlined" iconContent="redo"
-  [disabled]="!(undoRedoHelper.canRedo | async)" (click)="undoRedoHelper.redo()">
+  [disabled]="!canRedo()" (click)="redo()">
 </block-button>
 <div class="seperator"></div>
 <block-button [hasContent]="false" [cover]="false" iconClass="material-symbols-outlined" iconContent="delete" (click)="clear()"></block-button>

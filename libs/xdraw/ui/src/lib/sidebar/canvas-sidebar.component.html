@@ -1,4 +1,4 @@
-<div #toolsToolbar class="xdraw-tools-toolbar">
+<div #toolsToolbar class="xdraw-tools-toolbar" [class.xdraw-controls-dimmed]="dimmed()">
   <block-button
     [buttonClass]="toolClass(settings.mode() === 'selection')"
     stringContent="xdraw.select"
@@ -57,7 +57,7 @@
   ></block-button>
 </div>
 
-<div #toolbar class="flex flex-column gap-2">
+<div #toolbar class="flex flex-column gap-2" [class.xdraw-controls-dimmed]="dimmed()">
   <block-button
     buttonClass="surface"
     iconClass="material-symbols-outlined"
@@ -113,7 +113,7 @@
 </div>
 
 <lib-overlay-panel #menuPanel>
-  <div class="xdraw-menu flex flex-column gap-1">
+  <div class="xdraw-menu flex flex-column gap-1" >
     <block-button buttonClass="surface" [cover]="true" stringContent="general.new"
       (click)="closeMenu(); generateNew.emit()"></block-button>
     <block-button buttonClass="surface" [cover]="true" stringContent="general.open"

@@ -64,6 +64,7 @@ export class SearchableDataTableComponent implements AfterViewInit {
 
   clearFilter() {
     this.reformFilter()?.reset();
+    this.page.set(0);
     this.loadData();
   }
 
@@ -72,6 +73,7 @@ export class SearchableDataTableComponent implements AfterViewInit {
     if (reform) {
       this.basicOverlay.reformDialog(reform, 'general.filter.title').subscribe((a) => {
         if (a) {
+          this.page.set(0);
           this.loadData();
         }
       });
@@ -114,18 +116,18 @@ export class SearchableDataTableComponent implements AfterViewInit {
       });
   }
 
+  // block-button disabled iken de click yayınladığı ve firstPage/lastPage yanıt
+  // gelene kadar eski kaldığı için, hızlı tıklamalarda sayfa sınır dışına çıkmasın.
   next() {
-    if (!this.lastPage()) {
-      this.page.update((a) => a + 1);
-      this.loadData();
-    }
+    if (this.loading() || this.lastPage()) return;
+    this.page.update((a) => a + 1);
+    this.loadData();
   }
 
   back() {
-    if (!this.firstPage()) {
-      this.page.update((a) => a - 1);
-      this.loadData();
-    }
+    if (this.loading() || this.firstPage() || this.page() <= 0) return;
+    this.page.update((a) => a - 1);
+    this.loadData();
   }
 
   ngAfterViewInit(): void {

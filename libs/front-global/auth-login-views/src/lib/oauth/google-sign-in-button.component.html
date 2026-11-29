@@ -1,0 +1,20 @@
+@if (state() === 'consent' || state() === 'loading' || state() === 'failed') {
+  <block-button
+    [cover]="true"
+    buttonClass="surface"
+    iconClass="material-symbols-outlined"
+    iconContent="account_circle"
+    iconPosition="RIGHT"
+    stringContent="mona.oauth.google-continue"
+    (click)="load()"
+  ></block-button>
+}
+@if (state() === 'ready') {
+  <p class="google-sign-in-hint">{{ 'mona.oauth.google-ready' | translate }}</p>
+}
+<!-- Stays in the layout so its width is known; Google renders its own branded button here. -->
+<div #googleButton class="google-sign-in-host"></div>
+@if (state() === 'failed') {
+  <p class="google-sign-in-error">{{ 'mona.oauth.google-load-failed' | translate }}</p>
+}
+<p class="google-sign-in-notice">{{ 'mona.oauth.google-notice' | translate }}</p>

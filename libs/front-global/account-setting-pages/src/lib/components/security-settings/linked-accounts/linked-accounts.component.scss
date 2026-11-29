@@ -1,0 +1,54 @@
+.linked-accounts-desc,
+.linked-accounts-add {
+  color: var(--text-color-secondary);
+}
+
+.linked-accounts-list {
+  list-style: none;
+  margin: 0 0 var(--content-padding, 1.25rem);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--inline-spacing, 0.5rem);
+}
+
+.linked-account {
+  display: flex;
+  align-items: center;
+  gap: var(--inline-spacing, 0.5rem);
+  padding: var(--inline-spacing, 0.5rem);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius, 4px);
+}
+
+.linked-account-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  small {
+    color: var(--text-color-secondary);
+  }
+}
+
+.linked-accounts-provider-button {
+  max-width: 400px;
+}
+
+/* Narrow screens: provider info on top, a full-width action below it. */
+@media (max-width: 768px) {
+  .linked-account {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .linked-account-action {
+    flex-basis: 100%;
+  }
+
+  .linked-accounts-provider-button {
+    max-width: none;
+  }
+}
