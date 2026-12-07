@@ -672,7 +672,8 @@
       "external-platforms": "Externe Plattformen",
       "admin-actions": "Admin-Aktionen",
       "admin-settings": "Admin-Einstellungen",
-      "payment-channels": "Zahlungskanäle"
+      "payment-channels": "Zahlungskanäle",
+      "agreement-templates": "Vertragsvorlagen"
     }
   },
   {
@@ -735,7 +736,7 @@
       "SELLER": "Seller report",
       "PLATFORM": "Platform report",
       "PLATFORM_SELLER": "Platform-seller report",
-      "PLATFORM_FLOW": "Platform flow report"
+      "PLATFORM_FLOW": "Platform volume report"
     }
   },
   {
@@ -864,6 +865,8 @@
     "stringMap": {
       "info": "Zahlungsinformationen",
       "items": "Zahlungsposten",
+      "agreements": "Verträge",
+      "agreements-empty": "Dieser Zahlung ist kein Vertragstext zugeordnet.",
       "date": "Zahlungsdatum",
       "type": "Zahlungsart",
       "type-purchase": "Kauf",

@@ -15,6 +15,8 @@ import { QueryInfoComponent, QueryListComponent, ReportInfoComponent, ReportList
 import { PaymentChannelConfigListComponent } from './components/payment-channel-config-list/payment-channel-config-list.component';
 import { PaymentChannelConfigEditComponent } from './components/payment-channel-config-edit/payment-channel-config-edit.component';
 import { ExternalPlatformEditComponent } from './components/external-platform-edit/external-platform-edit.component';
+import { AgreementTemplateListComponent } from './components/agreement-template-list/agreement-template-list.component';
+import { AgreementTemplateEditComponent } from './components/agreement-template-edit/agreement-template-edit.component';
 import { PlatformSetupComponent } from './platform-setup/platform-setup.component';
 import { platformSetupAdminGuard } from './platform-setup/platform-setup.guard';
 
@@ -36,6 +38,9 @@ import { platformSetupAdminGuard } from './platform-setup/platform-setup.guard';
           { path: "payment-channel-config", component: PaymentChannelConfigListComponent },
           { path: "payment-channel-config/create", component: PaymentChannelConfigEditComponent },
           { path: "payment-channel-config/:id", component: PaymentChannelConfigEditComponent },
+          { path: "agreement-templates", component: AgreementTemplateListComponent },
+          { path: "agreement-templates/create", component: AgreementTemplateEditComponent },
+          { path: "agreement-templates/:id", component: AgreementTemplateEditComponent },
           { path: "report-query", component: QueryListComponent, data: { admin: true } },
           { path: "report-query/:id", component: QueryInfoComponent },
           { path: "report-query/:queryId/reports", component: ReportListComponent, data: { admin: true } },

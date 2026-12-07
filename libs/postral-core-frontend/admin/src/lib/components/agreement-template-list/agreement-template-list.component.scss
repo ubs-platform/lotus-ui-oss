@@ -1,0 +1,27 @@
+.list-note {
+  margin: 0 0 1rem;
+  color: var(--text-color-secondary, var(--fg));
+}
+
+:host ::ng-deep .status-chip {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--border-radius);
+  border: 1px solid var(--border-color);
+  font-size: 0.8rem;
+
+  &[data-status='PUBLISHED'] {
+    border-color: var(--green-600);
+    color: var(--green-600);
+  }
+
+  &[data-status='ARCHIVED'] {
+    opacity: 0.6;
+  }
+}
+
+:host ::ng-deep .version {
+  margin-left: 0.5rem;
+  font-size: 0.8rem;
+  opacity: 0.8;
+}

@@ -668,7 +668,8 @@
       "external-platforms": "External Platforms",
       "admin-actions": "Admin Actions",
       "admin-settings": "Admin Settings",
-      "payment-channels": "Payment Channels"
+      "payment-channels": "Payment Channels",
+      "agreement-templates": "Agreement Templates"
     }
   },
   {
@@ -731,7 +732,7 @@
       "SELLER": "Seller report",
       "PLATFORM": "Platform report",
       "PLATFORM_SELLER": "Platform-seller report",
-      "PLATFORM_FLOW": "Platform flow report"
+      "PLATFORM_FLOW": "Platform volume report"
     }
   },
   {
@@ -860,6 +861,8 @@
     "stringMap": {
       "info": "Payment Information",
       "items": "Payment Items",
+      "agreements": "Agreements",
+      "agreements-empty": "No agreement text is attached to this payment.",
       "date": "Payment Date",
       "type": "Payment Type",
       "type-purchase": "Purchase",

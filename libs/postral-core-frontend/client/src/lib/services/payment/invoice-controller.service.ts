@@ -79,7 +79,7 @@ export class InvoiceControllerService {
 
 
   createFromTransaction(sellerPaymentOrderId: string): Observable<InvoiceDTO> {
-    let urlAltered = this.interceptUrl("/from-transaction/:sellerPaymentOrderId").replace(':sellerPaymentOrderId', sellerPaymentOrderId + '');
+    let urlAltered = this.interceptUrl("from-transaction/:sellerPaymentOrderId").replace(':sellerPaymentOrderId', sellerPaymentOrderId + '');
 
     return this.http.post<InvoiceDTO>(urlAltered, null);
   }

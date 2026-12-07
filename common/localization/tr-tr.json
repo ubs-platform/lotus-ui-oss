@@ -418,7 +418,9 @@
       "cityName": "Şehir Adı",
       "legalIdentity": "Ülke Kimlik Numarası (TCKN/VKN)",
       "defaultAddressId": "Varsayılan Adres",
-      "taxOffice": "Vergi Dairesi"
+      "taxOffice": "Vergi Dairesi",
+      "USE_SELF_PURCHASE_FOR_YOURSELF": "Kendi adınıza kendiniz için satın alma kullanın",
+      "GIFT_RECIPIENT_ALREADY_HAS_BOOK_ACCESS": "Hediye alıcısı zaten kitaba erişime sahip"
     }
   },
   {
@@ -677,7 +679,8 @@
       "external-platforms": "Harici Platformlar",
       "admin-actions": "Yönetici İşlemleri",
       "admin-settings": "Yönetici Ayarları",
-      "payment-channels": "Ödeme Kanalları"
+      "payment-channels": "Ödeme Kanalları",
+      "agreement-templates": "Sözleşme Şablonları"
     }
   },
   {
@@ -729,7 +732,7 @@
       "SELLER": "Satıcı raporu",
       "PLATFORM": "Platform raporu",
       "PLATFORM_SELLER": "Platform-satıcı raporu",
-      "PLATFORM_FLOW": "Platform akış raporu"
+      "PLATFORM_FLOW": "Platform hacim raporu"
     }
   },
   {
@@ -858,6 +861,8 @@
     "stringMap": {
       "info": "Ödeme Bilgileri",
       "items": "Ödeme Kalemleri",
+      "agreements": "Sözleşmeler",
+      "agreements-empty": "Bu ödemeye bağlı sözleşme metni yok.",
       "date": "Ödeme Tarihi",
       "type": "Ödeme Türü",
       "type-purchase": "Satın Alma",

@@ -10,17 +10,16 @@ import { EnvironmentController, LANGUAGE_JSON_URL } from "@lotus/extra/ubs-trans
 import { provideDialogAwareHistory } from "@lotus/front-global/webdialog";
 import { CanvasDrawComponent } from "../canvas-draw/canvas-draw.component";
 import { provideXDrawUi } from "../provide-xdraw-ui";
+import { XDRAW_AVAILABLE_LANGUAGES } from "../xdraw-languages";
 
 export interface XDrawAppOptions {
     /** Platforma ozel ek ceviri dosyalari (ortak `localization/` ve `lang/` dosyalarindan sonra yuklenir). */
     extraTranslationUrls?: Array<(language: string) => string>;
 }
 
-const AVAILABLE_LANGUAGES = ["tr-tr", "en-us"];
-
 function selectLanguage(): string {
     const browserLanguage = navigator.language.toLowerCase();
-    return AVAILABLE_LANGUAGES.includes(browserLanguage) ? browserLanguage : "en-us";
+    return XDRAW_AVAILABLE_LANGUAGES.includes(browserLanguage) ? browserLanguage : "en-us";
 }
 
 /**
@@ -43,7 +42,8 @@ export function provideXDrawApp(options: XDrawAppOptions = {}): EnvironmentProvi
             ],
         },
         provideEnvironmentInitializer(() => {
-            EnvironmentController.getEnvironmentController(language, true).setLanguage(language);
+            // localStorage'da kayitli dil varsa o yuklenir; yoksa tarayici dili kullanilir.
+            EnvironmentController.getEnvironmentController(language, true);
         }),
         provideDialogAwareHistory(),
         provideXDrawUi(),

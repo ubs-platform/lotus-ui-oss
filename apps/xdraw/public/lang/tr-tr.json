@@ -37,6 +37,7 @@
   {
     "prefix": "xdraw",
     "stringMap": {
+      "dark-theme": "Koyu Tema",
       "draw": "Çizim",
       "draw.settings": "Çizim Ayarları",
       "draw.pen-settings": "Kalem ayarları",

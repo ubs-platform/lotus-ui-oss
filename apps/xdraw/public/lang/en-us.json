@@ -37,6 +37,7 @@
   {
     "prefix": "xdraw",
     "stringMap": {
+      "dark-theme": "Dark Theme",
       "draw": "Draw",
       "draw.settings": "Draw Settings",
       "draw.pen-settings": "Pen Settings",

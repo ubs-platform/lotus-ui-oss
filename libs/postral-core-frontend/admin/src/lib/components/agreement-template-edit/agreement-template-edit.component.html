@@ -1,0 +1,80 @@
+@if (!loading()) {
+<div class="template-editor">
+  <div class="editor-toolbar">
+    <div class="toolbar-status">
+      <span class="status-chip" [attr.data-status]="template()?.status ?? 'DRAFT'">
+        {{ template() ? statusLabels[template()!.status] : 'Yeni taslak' }}
+      </span>
+      @if (template()?.version) {
+      <span>v{{ template()!.version }}</span>
+      }
+      @if (template()?.publishedAt) {
+      <span class="muted">Yayın: {{ template()!.publishedAt | date: 'short' }}</span>
+      }
+    </div>
+    <div class="toolbar-actions">
+      @if (isDraft()) {
+        @if (template()?.id) {
+        <block-button buttonClass="bg-danger" iconClass="material-symbols-outlined" iconContent="delete"
+          stringContent="general.delete" [disabled]="busy()" (click)="remove()"></block-button>
+        }
+        <block-button buttonClass="surface" iconClass="material-symbols-outlined" iconContent="save"
+          stringContent="general.save" [disabled]="busy()" (click)="save()"></block-button>
+        @if (template()?.id) {
+        <block-button buttonClass="primary" iconClass="material-symbols-outlined" iconContent="publish"
+          stringContent="Yayımla" [disabled]="busy()" (click)="publish()"></block-button>
+        }
+      } @else {
+        @if (template()?.status === 'PUBLISHED') {
+        <block-button buttonClass="surface" iconClass="material-symbols-outlined" iconContent="unpublished"
+          stringContent="Yayından kaldır" [disabled]="busy()" (click)="archive()"></block-button>
+        }
+        <block-button buttonClass="primary" iconClass="material-symbols-outlined" iconContent="content_copy"
+          stringContent="Yeni taslak olarak kopyala" [disabled]="busy()" (click)="copyToDraft()"></block-button>
+      }
+    </div>
+  </div>
+
+  @if (isDraft()) {
+  <lib-reform-data-edit [formInstruction]="formEdit() ?? undefined" saveButtonPosition="hidden"></lib-reform-data-edit>
+  } @else {
+  <dl class="meta-summary">
+    <div><dt>Anahtar</dt><dd><code>{{ template()?.key }}</code></dd></div>
+    <div><dt>Başlık</dt><dd>{{ template()?.title }}</dd></div>
+    <div><dt>Dil</dt><dd>{{ template()?.locale }}</dd></div>
+    <div><dt>Kapsam</dt><dd>{{ describeScope(template()!) }}</dd></div>
+  </dl>
+  <p role="note" class="muted">
+    Yayımlanmış ve arşivlenmiş sürümler değiştirilemez. Düzenlemek için yeni taslak olarak kopyalayın.
+  </p>
+  }
+
+  @if (isDraft()) {
+  <div class="placeholder-bar">
+    <span class="muted">Yer tutucu ekle:</span>
+    @for (placeholder of placeholders; track placeholder.key) {
+    <button type="button" class="placeholder-chip" [title]="placeholder.description"
+      (click)="insertPlaceholder(placeholder.key)">{{ placeholder.key }}</button>
+    }
+  </div>
+  }
+  @if (unknownPlaceholders().length) {
+  <p role="alert" class="unknown-warning">
+    Tanımsız yer tutucular yayımlamayı engeller: {{ unknownPlaceholders().join(', ') }}
+  </p>
+  }
+
+  <div class="content-row">
+    <div class="editor-col">
+      <label class="col-title" for="agreement-template-content">Markdown</label>
+      <textarea id="agreement-template-content" #editor class="markdown-input" spellcheck="true"
+        [readOnly]="!isDraft()" [ngModel]="content()" (ngModelChange)="content.set($event)"
+        [placeholder]="editorHint"></textarea>
+    </div>
+    <div class="preview-col">
+      <span class="col-title">Önizleme</span>
+      <div class="preview" [innerHTML]="previewHtml()"></div>
+    </div>
+  </div>
+</div>
+}

@@ -3,7 +3,8 @@ import { Component, OnDestroy, OnInit, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { PaymentControllerService, resolvePaymentRedirectUrl } from '@lotus/postral-core-frontend/client';
 import { BasicOverlayService } from '@lotus/front-global/prompt-overlays';
-import { PaymentDTO, PaymentItemDTO, TaxDTO } from '@tk-postral/payment-common';
+import { PaymentAgreementDTO, PaymentDTO, PaymentItemDTO, TaxDTO } from '@tk-postral/payment-common';
+import { marked } from 'marked';
 import { Optional } from '@ubs-platform/crud-base-common/utils';
 import { Observable, Subscription } from 'rxjs';
 import { InvoiceListMinimalComponent } from '@lotus/postral-core-frontend/invoice';
@@ -21,6 +22,8 @@ export class PaymentInfoComponent implements OnInit {
   paymentInfo = signal<Optional<PaymentDTO>>(null);
   paymentItems = signal<PaymentItemDTO[]>([]);
   taxes = signal<TaxDTO[]>([]);
+  /** Satın almada onaylanan metinlerin ödemeye bağlı kopyaları */
+  agreements = signal<(PaymentAgreementDTO & { html: string })[]>([]);
   paymentStreamSubscription?: Observable<PaymentDTO>;
 
   refundDialogVisible = false;
@@ -53,11 +56,27 @@ export class PaymentInfoComponent implements OnInit {
           this.taxes.set(paymentInfo.taxes || []);
           this.paymentItems.set(paymentInfo.items || []);
           this.checkPaymentStatus();
+          this.loadAgreements();
         },
         error: (err) => {
           this.basicOverlay.alert('Hata oluştu', err, 'error');
         },
       });
+    });
+  }
+
+  private loadAgreements() {
+    this.agreements.set([]);
+    this.paymentService.fetchAgreements(this.paymentId).subscribe({
+      next: (agreements) =>
+        this.agreements.set(
+          (agreements ?? []).map((agreement) => ({
+            ...agreement,
+            html: marked.parse(agreement.content ?? '') as string,
+          })),
+        ),
+      // Sözleşmeler ödeme ekranının yan bilgisidir; yüklenemezse sayfa yine açılır.
+      error: () => this.agreements.set([]),
     });
   }
 

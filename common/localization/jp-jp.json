@@ -665,7 +665,8 @@
       "external-platforms": "External Platforms",
       "admin-actions": "Admin Actions",
       "admin-settings": "Admin Settings",
-      "payment-channels": "Payment Channels"
+      "payment-channels": "Payment Channels",
+      "agreement-templates": "Agreement Templates"
     }
   },
   {
@@ -857,6 +858,8 @@
     "stringMap": {
       "info": "Payment Information",
       "items": "Payment Items",
+      "agreements": "契約書",
+      "agreements-empty": "この支払いに関連付けられた契約書はありません。",
       "date": "Payment Date",
       "type": "Payment Type",
       "type-purchase": "Purchase",

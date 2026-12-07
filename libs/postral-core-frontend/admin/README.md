@@ -85,3 +85,17 @@ Focused validation: `nx test admin --runInBand --testPathPatterns=platform-setup
 ## Running unit tests
 
 Run `nx test admin` to execute the unit tests.
+
+## Agreement templates
+
+`/admin/agreement-templates` manages the legal texts buyers accept before a sale
+(the pre-information form, the distance sales contract). It uses
+`AgreementTemplateControllerService` (`/service/payment/api/agreement-template`),
+and its versioning rules are documented in postralmona's
+`docs/architecture/agreement-templates.md`. Drafts are edited in a plain Markdown
+`textarea` rather than the Lexical editor, which could alter tables or `{{placeholder}}`
+syntax. The live preview highlights known placeholders and flags unknown ones,
+which block publishing. Published and archived versions are read-only; "Yeni taslak
+olarak kopyala" starts a new draft from them. Pure helpers are in
+`agreement-template.util.ts` so they can be tested without loading the Reform
+editor's ESM dependencies.

@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, output, signal, untracked, viewChild } from "@angular/core";
-import { UbsTranslatorNgxModule } from "@lotus/extra/ubs-translator-ngx";
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked, viewChild } from "@angular/core";
+import { EnvironmentController, UbsTranslatorNgxModule } from "@lotus/extra/ubs-translator-ngx";
 import { FrontGlobalButtonModule } from "@lotus/front-global/button";
 import { OverlayPanelComponent } from "@lotus/front-global/overlay-panel";
 import { XDrawSettingsConfig, type XDrawDataHolder } from "@lotus/xdraw/core";
@@ -11,6 +11,15 @@ import { ExportDialogComponent, type XDrawExportImageOptions } from "./export-di
 import { LayersPanelComponent } from "./layers-panel.component";
 import { PenSettingsPanelComponent } from "./pen-settings-panel.component";
 import { TextSettingsPanelComponent } from "./text-settings-panel.component";
+import { ToggleComponent } from "@lotus/front-global/input/toggle";
+import { LanguageManagement } from "@lotus/front-global/language-management";
+import {
+    BPaginationProgrammaticComponent,
+    FrontGlobalPaginationProgrammaticModule,
+    type PaginationItem,
+} from "@lotus/front-global/pagination-programmatic";
+import { fromMaterialSymbol } from "@lotus/front-global/icon-type";
+import { XDRAW_AVAILABLE_LANGUAGES } from "../xdraw-languages";
 
 type ToolMode = "pointer" | "selection" | "move" | "draw" | "text";
 type DrawType = "pencil" | "line" | "rectangle" | "ellipse" | "erase" | "fill";
@@ -27,6 +36,8 @@ type DrawType = "pencil" | "line" | "rectangle" | "ellipse" | "erase" | "fill";
         LayersPanelComponent,
         PenSettingsPanelComponent,
         TextSettingsPanelComponent,
+        ToggleComponent,
+        FrontGlobalPaginationProgrammaticModule,
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: "./canvas-sidebar.component.html",
@@ -57,13 +68,77 @@ export class CanvasSidebarComponent {
     protected readonly canSaveToDevice = this.appController.isMobileApp || this.appController.isElectronApp;
 
     private readonly menuPanel = viewChild.required<OverlayPanelComponent>("menuPanel");
+    private readonly menuPagination = viewChild<BPaginationProgrammaticComponent>("menuPagination");
     private readonly penPanel = viewChild.required<OverlayPanelComponent>("penPanel");
     private readonly textPanel = viewChild.required<OverlayPanelComponent>("textPanel");
     private readonly colorPanel = viewChild.required<OverlayPanelComponent>("colorPanel");
 
     private colorDialogLastCommittedColor: string | null = null;
 
+    /**
+     * Alt sayfasi olan ogeler sabit tutulur: b-pagination-programmatic alt sayfa anahtarlarini
+     * (`_pageKey`) ilk render'da bu nesnelere yazar, nesne yenilenirse alt sayfa baglantisi kopar.
+     */
+    private readonly languageMenu: PaginationItem = {
+        text: "general.language",
+        ...fromMaterialSymbol("translate"),
+        childPageContents: LanguageManagement.Languages.filter((lang) =>
+            XDRAW_AVAILABLE_LANGUAGES.includes(lang.localeCode),
+        ).map((lang) => ({
+            text: lang.name,
+            iconContent: lang.flagEmoji,
+            action: () => {
+                EnvironmentController.getEnvironmentController().setLanguage(lang.localeCode);
+                return true;
+            },
+        })),
+    };
+
+    private readonly aboutMenu: PaginationItem = {
+        text: "general.about",
+        ...fromMaterialSymbol("info"),
+        childPageContents: [{ templateContentName: "about" }],
+    };
+
+    protected readonly menuItems = computed<Array<PaginationItem | null>>(() => {
+        const controller = this.appController;
+        return [
+            { text: "general.new", ...fromMaterialSymbol("note_add"), action: () => this.menuAction(() => this.generateNew.emit()) },
+            { text: "general.open", ...fromMaterialSymbol("folder_open"), action: () => this.menuAction(() => this.openProjectFromFile.emit()) },
+            {
+                text: this.canSaveToDevice ? "general.save" : "general.download",
+                ...fromMaterialSymbol(this.canSaveToDevice ? "save" : "download"),
+                action: () => this.menuAction(() => this.downloadProject.emit(false)),
+            },
+            this.canSaveToDevice
+                ? { text: "general.save-as", ...fromMaterialSymbol("save_as"), action: () => this.menuAction(() => this.downloadProject.emit(true)) }
+                : null,
+            controller.isMobileApp
+                ? { text: "general.save-and-share", ...fromMaterialSymbol("share"), action: () => this.menuAction(() => this.saveAndShareProject.emit()) }
+                : null,
+            { text: "xdraw.export.title", ...fromMaterialSymbol("image"), action: () => this.menuAction(() => this.showExportDialog.set(true)) },
+            controller.recentFiles
+                ? { text: "xdraw.recent.title", ...fromMaterialSymbol("history"), action: () => this.menuAction(() => this.showRecentFiles.set(true)) }
+                : null,
+            ...(controller.extraMenuItems?.() ?? []).map((item) => ({
+                text: item.label,
+                ...(item.icon ? fromMaterialSymbol(item.icon) : {}),
+                action: () => this.menuAction(() => void item.onClick()),
+            })),
+            { templateContentName: "theme-toggle" },
+            this.languageMenu,
+            this.aboutMenu,
+        ];
+    });
+
     constructor() {
+        // Menu disariya tiklanarak kapanirsa bir sonraki acilista ana sayfadan baslasin.
+        effect(() => {
+            if (!this.menuPanel().show()) {
+                untracked(() => this.menuPagination()?.pagination()?.selectHoldAndClear("main"));
+            }
+        });
+
         let colorPanelWasOpen = false;
         effect(() => {
             const open = this.colorPanel().show();
@@ -142,14 +217,10 @@ export class CanvasSidebarComponent {
         this.menuPanel().hideDialog();
     }
 
-    protected openExportDialog(): void {
-        this.menuPanel().hideDialog();
-        this.showExportDialog.set(true);
-    }
-
-    protected openRecentFilesDialog(): void {
-        this.menuPanel().hideDialog();
-        this.showRecentFiles.set(true);
+    /** Menu ogesini calistirir; `true` donusu b-pagination-programmatic'e menuyu kapatmasini soyler. */
+    private menuAction(run: () => void): true {
+        run();
+        return true;
     }
 
     protected async toggleTheme(): Promise<void> {

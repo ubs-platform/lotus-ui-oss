@@ -62,6 +62,12 @@ export class AdminFrameComponent {
       fromMaterialSymbol('settings'),
       this.isNotReallyAdmin,
     ),
+    // new SidebarItem(
+    //   'agreement-templates',
+    //   'postral.menu.agreement-templates',
+    //   fromMaterialSymbol('gavel'),
+    //   this.isNotReallyAdmin,
+    // ),
     new SidebarItem(
       '',
       'postral.menu.integrations',

@@ -16,7 +16,6 @@ export interface FindMessageInput {
 @Injectable()
 export class RealtimeChatService {
   private readonly serviceUrl = '/api/superlama/realtime-chat';
-  listenerSse: { [key: string]: EventSource } = {};
 
   constructor(private httpClient: HttpClient) {}
 
@@ -30,27 +29,37 @@ export class RealtimeChatService {
     return this.httpClient.post<ChatMessageDTO>(`${this.serviceUrl}`, f).pipe();
   }
 
-  listenSession(sessionId: string) {
-    if (this.listenerSse[sessionId] == null) {
-      this.listenerSse[sessionId] = new EventSource(
-        `${this.serviceUrl}/session/${sessionId}/listen`
-      );
-    }
-    const sse = this.listenerSse[sessionId];
-
-    const x = new Observable<ChatMessageStreamDTO>((subscriber) => {
-      if (subscriber.closed) {
-        sse.close();
-      } else {
-        sse.addEventListener('message', (ev) => {
-          subscriber.next(JSON.parse(ev.data));
+  /**
+   * Streams the session's messages. EventSource cannot send the JWT, so a
+   * short-lived listen ticket is obtained first. Unsubscribing closes the
+   * connection.
+   */
+  listenSession(sessionId: string): Observable<ChatMessageStreamDTO> {
+    return new Observable<ChatMessageStreamDTO>((subscriber) => {
+      let sse: EventSource | undefined;
+      const ticketSubscription = this.httpClient
+        .post<{ ticket: string }>(
+          `${this.serviceUrl}/session/${encodeURIComponent(sessionId)}/listen-ticket`,
+          {}
+        )
+        .subscribe({
+          next: ({ ticket }) => {
+            sse = new EventSource(
+              `${this.serviceUrl}/session/${encodeURIComponent(sessionId)}/listen?ticket=${encodeURIComponent(ticket)}`
+            );
+            sse.addEventListener('message', (ev) => {
+              subscriber.next(JSON.parse(ev.data));
+            });
+            sse.addEventListener('error', (ev) => {
+              subscriber.error(ev);
+            });
+          },
+          error: (err) => subscriber.error(err),
         });
-        sse.addEventListener('error', (ev) => {
-          subscriber.error(ev);
-        });
-      }
+      return () => {
+        ticketSubscription.unsubscribe();
+        sse?.close();
+      };
     });
-
-    return x;
   }
 }

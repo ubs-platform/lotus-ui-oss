@@ -13,6 +13,7 @@ import {
   PaymentChannelStatusDTO,
   PaymentFullDTO,
   CreateExternalPlatformPaymentDTO,
+  PaymentAgreementDTO,
 } from '@tk-postral/payment-common';
 
 import { Injectable } from '@angular/core';
@@ -32,6 +33,11 @@ export class PaymentControllerService {
     //   this.basePath + (!url || this.basePath.endsWith('/') ? '' : '/') + url
     // );
     return [this.basePath, ...url.split('/')].filter(Boolean).join('/');
+  }
+
+  /** Alıcının ödeme öncesinde onayladığı metinlerin değişmez kopyaları */
+  fetchAgreements(id: string): Observable<PaymentAgreementDTO[]> {
+    return this.http.get<PaymentAgreementDTO[]>(this.interceptUrl(`${encodeURIComponent(id)}/agreements`));
   }
 
   initialize(requestBody: PaymentInitDTO): Observable<PaymentDTO> {

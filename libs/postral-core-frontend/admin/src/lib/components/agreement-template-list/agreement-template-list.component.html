@@ -1,0 +1,60 @@
+<lotus-web-data-list-layout>
+  <ng-template action>
+    <block-button
+      buttonClass="primary"
+      (click)="create()"
+      stringContent="Yeni şablon"
+      iconClass="material-symbols-outlined"
+      iconContent="add"
+    ></block-button>
+  </ng-template>
+  <ng-container content>
+    <p role="note" class="list-note">
+      Satış öncesinde alıcıya gösterilen yasal metinler. Yayımlanan sürümler değiştirilemez; değişiklik için
+      yeni bir taslak oluşturup yayımlayın. Bir satışta en özel kapsamdaki yayımlanmış sürüm kullanılır.
+    </p>
+    <searchable-data-table url="/service/payment/api/agreement-template/_search" [cover]="true">
+      <column name="key">
+        <ng-template header content="Anahtar"></ng-template>
+        <ng-template data let-item="item"><code>{{ item.key }}</code></ng-template>
+      </column>
+      <column name="title">
+        <ng-template header content="Başlık"></ng-template>
+        <ng-template data let-item="item">{{ item.title }}</ng-template>
+      </column>
+      <column name="locale">
+        <ng-template header content="Dil"></ng-template>
+        <ng-template data let-item="item">{{ item.locale }}</ng-template>
+      </column>
+      <column name="scope">
+        <ng-template header content="Kapsam"></ng-template>
+        <ng-template data let-item="item">{{ describeScope(item) }}</ng-template>
+      </column>
+      <column name="status">
+        <ng-template header content="Durum"></ng-template>
+        <ng-template data let-item="item">
+          <span class="status-chip" [attr.data-status]="item.status">{{ statusLabels[item.status] || item.status }}</span>
+          @if (item.version) {
+          <span class="version">v{{ item.version }}</span>
+          }
+        </ng-template>
+      </column>
+      <column name="updatedAt">
+        <ng-template header content="general.update-date"></ng-template>
+        <ng-template data let-item="item">{{ item.updatedAt | date: 'short' }}</ng-template>
+      </column>
+      <column name="actions">
+        <ng-template header content="general.actions"></ng-template>
+        <ng-template data let-item="item">
+          <block-button
+            (click)="open(item)"
+            buttonClass="primary"
+            iconClass="material-symbols-outlined"
+            [iconContent]="item.status === 'DRAFT' ? 'edit' : 'visibility'"
+            [stringContent]="item.status === 'DRAFT' ? 'general.edit.verb' : 'Görüntüle'"
+          ></block-button>
+        </ng-template>
+      </column>
+    </searchable-data-table>
+  </ng-container>
+</lotus-web-data-list-layout>

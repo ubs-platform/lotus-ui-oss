@@ -37,7 +37,8 @@ export class TouchPaginationComponent implements OnInit {
   minHeight = input('');
   minWidth = input('');
   width = input('100%');
-
+  /** Ilk acilista gosterilecek sayfa; verilmezse ilk `block-page` secilir. */
+  initialPage = input<string>();
   pageChange = output<string>();
   // @ContentChildren(BlockNavigationDirective)
   // blockPages?: QueryList<BlockNavigationDirective>;
@@ -65,7 +66,9 @@ export class TouchPaginationComponent implements OnInit {
   ngAfterViewInit(): void {
     if (!this.foreground()) {
       // this.foreground.set();
-      this.selectHoldAndClear(this.blockPages()?.[0]?.name()!);
+      this.selectHoldAndClear(
+        this.initialPage() || this.blockPages()?.[0]?.name()!
+      );
       this.chDetec.detectChanges();
     }
   }

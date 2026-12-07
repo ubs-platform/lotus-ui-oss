@@ -128,6 +128,25 @@
         [billingStatusFilter]="'true'"
       ></lib-invoice-list-minimal>
     </div>
+    <div class="mona-card">
+      <h2>{{ 'postral.payment.agreements' | translate }}</h2>
+      @for (agreement of agreements(); track agreement.id) {
+        <details class="agreement">
+          <summary>
+            {{ agreement.title }}
+            <span class="agreement-meta"
+              >v{{ agreement.templateVersion }} ·
+              {{ agreement.acceptedAt | date: 'dd.MM.yyyy HH:mm' }}</span
+            >
+          </summary>
+          <div class="agreement-body" [innerHTML]="agreement.html"></div>
+        </details>
+      } @empty {
+        <p class="text-muted">
+          {{ 'postral.payment.agreements-empty' | translate }}
+        </p>
+      }
+    </div>
     <div class="payment-info-section mona-card">
       <h2>{{ 'general.actions' | translate }}</h2>
       <div class="info-grid gap-3">
